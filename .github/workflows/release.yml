@@ -1,0 +1,75 @@
+name: Release
+
+# Publishes a signed APK to the GitHub Releases page.
+# Start it by pushing a tag like v1.0.0, or from Actions > Release > Run workflow.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to create, e.g. v1.0.1 (must match versionName in app/build.gradle.kts)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Public fingerprint of the stable signing key (not a secret). Releases signed with anything else are refused,
+      # because they could not update an installed StackUp.
+      EXPECTED_CERT_SHA256: 15c3c7510361ecb41dd803195c9c08f2d8ad1a0c535f28f5fec5a21dc33d0671
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Tag must look like v1.2.3, got: $TAG"; exit 1; fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Install Android SDK 37.2
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Load the stable signing key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::Secret DEBUG_KEYSTORE_B64 is missing. Add it under Settings > Secrets and variables > Actions."; exit 1
+          fi
+          mkdir -p ~/.android
+          if ! printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
+             || ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::error::Secret DEBUG_KEYSTORE_B64 is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt (several thousand characters)."
+            exit 1
+          fi
+      - name: Test and build
+        run: ./gradlew --stacktrace testDebugUnitTest assembleRelease
+      - name: Check signature and version
+        run: |
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          APK=app/build/outputs/apk/release/app-release.apk
+          CERT=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then echo "::error::APK signed with $CERT, expected $EXPECTED_CERT_SHA256"; exit 1; fi
+          VERSION=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          if [ "v$VERSION" != "$TAG" ]; then echo "::error::App versionName is $VERSION but the tag is $TAG. Bump versionName/versionCode first."; exit 1; fi
+          mkdir -p out && cp "$APK" "out/StackUp-$VERSION.apk"
+          (cd out && sha256sum "StackUp-$VERSION.apk" > "StackUp-$VERSION.apk.sha256")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="docs/releases/$TAG.md"
+          if [ ! -f "$NOTES" ]; then NOTES=out/notes.md; echo "StackUp $VERSION. Install the APK below; it updates an earlier StackUp and keeps your data." > "$NOTES"; fi
+          gh release create "$TAG" out/StackUp-*.apk out/StackUp-*.sha256 \
+            --title "StackUp $VERSION" --notes-file "$NOTES" --target "$GITHUB_SHA" --latest

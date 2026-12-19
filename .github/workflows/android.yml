@@ -2,6 +2,7 @@ name: Android build
 
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -31,8 +32,13 @@ jobs:
         run: |
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
             mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-            echo "Signed with the repository's stable key: installs update the previous version."
+            if printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
+               && keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+              echo "Signed with the repository's stable key: installs update the previous version."
+            else
+              rm -f ~/.android/debug.keystore
+              echo "::warning::DEBUG_KEYSTORE_B64 is set but is not the signing key (it must be the whole text of DEBUG_KEYSTORE_B64.txt). Using a throwaway key."
+            fi
           else
             echo "::warning::DEBUG_KEYSTORE_B64 secret missing: this APK uses a throwaway key and cannot update an earlier install."
           fi

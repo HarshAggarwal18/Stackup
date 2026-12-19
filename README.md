@@ -8,6 +8,10 @@ Status: **version 1.0.0**: all planned features built; some need checking on a r
 Progress log: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Get the app on your phone
+**Easiest:** open [Releases](https://github.com/HarshAggarwal18/Stackup/releases/latest) on your phone and tap
+`StackUp-<version>.apk`.
+
+Test builds of every change:
 1. Open this repository on GitHub → **Actions** → the latest green **Android build** run.
 2. Under **Artifacts**, download `StackUp-<number>` (a zip), open it, and tap the `.apk` inside.
    `StackUp-debug-<number>` is the larger test build of the same code.
@@ -56,6 +60,11 @@ file backups work without it.
   with Samsung Health, camera capture, Google sign-in, and the shrunk release build at run time.
 - 304 exercises (not 500+); written how-to steps are only shown where available.
 - Weights for an imported "70%" goal are shown as a percentage; the app does not calculate them for you.
+
+## Making a release (owner)
+1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`; optionally add `docs/releases/v<version>.md`.
+2. GitHub → Actions → **Release** → Run workflow → tag `v<version>` (or push that tag).
+The workflow tests, builds, checks the APK is signed with the stable key and matches the tag, then publishes it.
 
 ## Build it yourself
 JDK 21 and the Android SDK (platform 37.2, build-tools 37.0.0). Then `./gradlew assembleRelease`
