@@ -53,6 +53,7 @@ import io.github.harshaggarwal18.stackup.ui.start.StartKind
 import io.github.harshaggarwal18.stackup.ui.start.rememberStarter
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -66,18 +67,24 @@ data class TodayUi(
     val routines: List<RoutineSummary> = emptyList(),
     val week: List<SessionEntity> = emptyList(),
     val last: SessionSummaryRow? = null,
+    val plan: io.github.harshaggarwal18.stackup.data.plan.PlanState? = null,
+    val stepsToday: io.github.harshaggarwal18.stackup.data.db.entity.StepDayEntity? = null,
 )
 
-class TodayViewModel(c: AppContainer) : ViewModel() {
+class TodayViewModel(private val c: AppContainer) : ViewModel() {
     private val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     private val dao = c.database.sessionDao()
-    val ui = combine(c.workouts.active, c.routines.routines, dao.observeFinishedBetween(monday.toString(), monday.plusDays(6).toString()), dao.observeFinishedSummaries(1)) { a, r, w, l ->
-        TodayUi(true, a, r, w, l.firstOrNull())
+    private val today = LocalDate.now()
+    private val extras = combine(c.plans.state, c.steps.observe(today, today)) { p, st -> p to st.firstOrNull() }
+    val ui = combine(c.workouts.active, c.routines.routines, dao.observeFinishedBetween(monday.toString(), monday.plusDays(6).toString()), dao.observeFinishedSummaries(1), extras) { a, r, w, l, (p, st) ->
+        TodayUi(true, a, r, w, l.firstOrNull(), p, st)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi())
+
+    fun skipPlanDay() = viewModelScope.launch { c.plans.skip() }
 }
 
 @Composable
-fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenSession: (String) -> Unit, onOpenRoutines: () -> Unit) {
+fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenSession: (String) -> Unit, onOpenRoutines: () -> Unit, onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {}) {
     val vm = appViewModel { TodayViewModel(it) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val starter = rememberStarter(onOpenWorkout)
@@ -107,9 +114,20 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
                     }
                 }
             } else {
-                StackButton("Start empty workout", { starter.start(StartKind.Empty) }, Modifier.fillMaxWidth(), kind = ButtonKind.Primary, large = true, icon = StackIcons.Play)
+                ui.plan?.let { plan -> PlanCard(plan, onStart = { id -> starter.start(StartKind.Routine(id)) }, onSkip = vm::skipPlanDay, onOpenPlan = onOpenPlan) }
+                StackButton("Start empty workout", { starter.start(StartKind.Empty) }, Modifier.fillMaxWidth(), kind = if (ui.plan == null) ButtonKind.Primary else ButtonKind.Default, large = ui.plan == null, icon = StackIcons.Play)
             }
             WeekCard(ui.week, tints)
+            StackCard(Modifier.fillMaxWidth().padding(top = 10.dp), onClick = onOpenSteps, onClickLabel = "Open steps") {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        val st = ui.stepsToday
+                        Text(if (st != null) io.github.harshaggarwal18.stackup.ui.steps.stepsText(st.steps) + " steps today" else "Steps", style = StackUpTheme.type.bodyStrong, color = c.ink)
+                        Muted(if (st != null) "From Health Connect, updated " + Fmt.clock(st.fetchedAt, java.time.ZoneId.systemDefault().id) else "See daily steps from Samsung Health or other apps via Health Connect")
+                    }
+                    androidx.compose.material3.Icon(StackIcons.ChevronRight, null, tint = c.ink2)
+                }
+            }
             if (ui.routines.isNotEmpty()) {
                 SectionLabel("Start a routine")
                 ui.routines.take(3).forEach { r ->
@@ -135,6 +153,27 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
                         Text(last.session.name, style = StackUpTheme.type.h3, color = c.ink)
                         Muted(listOfNotNull(Fmt.day(last.session.localDate), last.session.endedAt?.let { Fmt.minutes(it - last.session.startedAt) }, "${last.setCount} sets").joinToString(" · "))
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(plan: io.github.harshaggarwal18.stackup.data.plan.PlanState, onStart: (String) -> Unit, onSkip: () -> Unit, onOpenPlan: () -> Unit) {
+    val c = StackUpTheme.colors
+    val item = plan.current ?: return
+    StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), hero = true, color = c.goldL, onClick = onOpenPlan, onClickLabel = "Open plan") {
+        Column(Modifier.padding(16.dp)) {
+            Text("NEXT IN ${plan.name.uppercase()}", style = StackUpTheme.type.label, color = c.onBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = StackUpTheme.type.h2, color = c.onBright, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Day ${plan.next + 1} of ${plan.items.size}" + if (plan.round > 1) " · round ${plan.round}" else "", style = StackUpTheme.type.small, color = c.onBright)
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (item.routineId != null) {
+                    StackButton("Start", { onStart(item.routineId) }, Modifier.weight(1f), kind = ButtonKind.Primary, icon = StackIcons.Play)
+                    StackButton("Skip day", onSkip, kind = ButtonKind.Default)
+                } else {
+                    StackButton("Rest day done", onSkip, Modifier.weight(1f), kind = ButtonKind.Primary)
                 }
             }
         }

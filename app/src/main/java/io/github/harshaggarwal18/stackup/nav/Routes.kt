@@ -14,3 +14,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class WorkoutRoute(val id: String)
 @Serializable data class SummaryRoute(val id: String)
 @Serializable data class SessionRoute(val id: String)
+@Serializable data object BodyRoute
+@Serializable data object PhotosRoute
+@Serializable data object StepsRoute
+@Serializable data object PlatesRoute
+@Serializable data object BackupRoute
+@Serializable data object PlanImportRoute

@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import io.github.harshaggarwal18.stackup.data.db.dao.BodyDao
 import io.github.harshaggarwal18.stackup.data.db.dao.ExerciseDao
 import io.github.harshaggarwal18.stackup.data.db.dao.MetaDao
 import io.github.harshaggarwal18.stackup.data.db.dao.RoutineDao
 import io.github.harshaggarwal18.stackup.data.db.dao.SessionDao
+import io.github.harshaggarwal18.stackup.data.db.dao.StatsDao
 import io.github.harshaggarwal18.stackup.data.db.entity.ActiveWorkoutEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.AppMetaEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.CustomMeasurementTypeEntity
@@ -48,6 +50,8 @@ abstract class StackUpDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
     abstract fun routineDao(): RoutineDao
     abstract fun metaDao(): MetaDao
+    abstract fun statsDao(): StatsDao
+    abstract fun bodyDao(): BodyDao
 
     companion object {
         const val FILE_NAME = "stackup.db"

@@ -55,6 +55,8 @@ fun SummaryScreen(id: String, settings: Settings, onDone: () -> Unit) {
     val c = StackUpTheme.colors
     val s = snap?.session
     LaunchedEffect(s?.routineId) { routineName = s?.routineId?.let { container.database.routineDao().byId(it)?.name } }
+    var prs by remember { mutableStateOf<List<io.github.harshaggarwal18.stackup.data.repo.ExercisePr>>(emptyList()) }
+    LaunchedEffect(id) { prs = container.stats.prsIn(id); container.plans.advanceAfter(id); container.driveBackupAfterWorkout() }
     BackHandler(onBack = onDone)
     Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -72,6 +74,22 @@ fun SummaryScreen(id: String, settings: Settings, onDone: () -> Unit) {
                 }
             }
             if (volume > 0) Muted("Volume = weight × reps of working sets. Warm-ups and assisted sets are not counted.", Modifier.padding(bottom = 12.dp))
+            if (prs.isNotEmpty()) {
+                StackCard(Modifier.fillMaxWidth().padding(bottom = 12.dp), color = c.goldL) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("New records", style = StackUpTheme.type.h3, color = c.onBright, modifier = Modifier.weight(1f))
+                            io.github.harshaggarwal18.stackup.ui.components.PrTag()
+                        }
+                        prs.forEach { pr ->
+                            Row {
+                                Text(pr.name + " · " + pr.event.kind.title, style = StackUpTheme.type.body, color = c.onBright, modifier = Modifier.weight(1f))
+                                Text(io.github.harshaggarwal18.stackup.ui.progress.RecordFormat.value(pr.event.kind, pr.event.value, settings), style = StackUpTheme.type.bodyStrong, color = c.onBright)
+                            }
+                        }
+                    }
+                }
+            }
             if (routineName != null && !routineUpdated) {
                 StackButton("Update “$routineName” with today", { askUpdate = true }, Modifier.fillMaxWidth())
                 Muted("Only if you changed exercises, sets or weights and want them next time.", Modifier.padding(top = 6.dp, bottom = 10.dp))

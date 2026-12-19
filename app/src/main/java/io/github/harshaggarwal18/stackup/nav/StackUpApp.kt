@@ -75,13 +75,33 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
     Column(Modifier.fillMaxSize().background(StackUpTheme.colors.bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             NavHost(nav, startDestination = TodayRoute) {
-                composable<TodayRoute> { TodayScreen(openSettings, openWorkout, openSession, onOpenRoutines = { switchTab(TopTab.Routines) }) }
+                composable<TodayRoute> {
+                    TodayScreen(openSettings, openWorkout, openSession, onOpenRoutines = { switchTab(TopTab.Routines) },
+                        onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlan = { nav.navigate(PlanImportRoute) })
+                }
                 composable<RoutinesRoute> {
                     RoutinesScreen(openSettings, onOpenLibrary = { nav.navigate(LibraryRoute()) }, onEdit = { nav.navigate(RoutineEditRoute(it)) }, onOpenWorkout = openWorkout)
                 }
                 composable<HistoryRoute> { HistoryScreen(openSettings, openSession) }
-                composable<ProgressRoute> { ProgressScreen(onOpenSettings = openSettings) }
-                composable<SettingsRoute> { SettingsScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
+                composable<ProgressRoute> {
+                    ProgressScreen(
+                        settings, onOpenSettings = openSettings, onOpenExercise = { nav.navigate(ExerciseRoute(it)) },
+                        onOpenBody = { nav.navigate(BodyRoute) }, onOpenPhotos = { nav.navigate(PhotosRoute) },
+                        onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlates = { nav.navigate(PlatesRoute) },
+                    )
+                }
+                composable<SettingsRoute> {
+                    SettingsScreen(settings, onSettingsChange, onBack = { nav.popBackStack() },
+                        onOpenBackup = { nav.navigate(BackupRoute) }, onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlan = { nav.navigate(PlanImportRoute) })
+                }
+                composable<BodyRoute> { io.github.harshaggarwal18.stackup.ui.body.BodyScreen(settings, onBack = { nav.popBackStack() }) }
+                composable<PhotosRoute> { io.github.harshaggarwal18.stackup.ui.body.PhotosScreen(onBack = { nav.popBackStack() }) }
+                composable<StepsRoute> { io.github.harshaggarwal18.stackup.ui.steps.StepsScreen(onBack = { nav.popBackStack() }) }
+                composable<PlatesRoute> { io.github.harshaggarwal18.stackup.ui.tools.PlateScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
+                composable<BackupRoute> { io.github.harshaggarwal18.stackup.ui.data.BackupScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
+                composable<PlanImportRoute> {
+                    io.github.harshaggarwal18.stackup.ui.plan.PlanImportScreen(settings, onBack = { nav.popBackStack() }, onDone = { switchTab(TopTab.Today) })
+                }
                 composable<LibraryRoute> { e ->
                     val r = e.toRoute<LibraryRoute>()
                     LibraryScreen(

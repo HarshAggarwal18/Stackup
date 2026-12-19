@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.Flow
 interface MetaDao {
     @Upsert suspend fun put(meta: AppMetaEntity)
     @Query("SELECT value FROM app_meta WHERE `key` = :key") suspend fun get(key: String): String?
+    @Query("SELECT value FROM app_meta WHERE `key` = :key") fun observe(key: String): Flow<String?>
+    @Query("DELETE FROM app_meta WHERE `key` = :key") suspend fun delete(key: String)
 
     @Upsert suspend fun putTimer(timer: RestTimerEntity)
     @Query("SELECT * FROM rest_timer WHERE id = 1") suspend fun timer(): RestTimerEntity?

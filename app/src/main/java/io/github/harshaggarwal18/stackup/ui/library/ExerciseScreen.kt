@@ -65,6 +65,7 @@ data class ExerciseUi(
     val secondary: List<Muscle> = emptyList(),
     val aliases: List<String> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
+    val stats: io.github.harshaggarwal18.stackup.domain.analytics.ExerciseStats = io.github.harshaggarwal18.stackup.domain.analytics.ExerciseStats.EMPTY,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,8 +80,11 @@ class ExerciseViewModel(private val c: AppContainer, private val id: String) : V
         val sets = dao.setsFor(rows.map { it.id }).groupBy { it.sessionExerciseId }
         rows.mapNotNull { se -> sessions[se.sessionId]?.let { HistoryEntry(it, se, sets[se.id].orEmpty()) } }
     }
-    val ui = combine(c.exercises.observe(id), c.exercises.observeUser(id), meta, history) { e, u, (p, s, a), h ->
-        ExerciseUi(e, u, p, s, a, h)
+    private val stats = combine(c.exercises.observe(id), c.stats.changes()) { e, _ -> e }.mapLatest { e ->
+        if (e == null) io.github.harshaggarwal18.stackup.domain.analytics.ExerciseStats.EMPTY else c.stats.exerciseStats(e)
+    }
+    val ui = combine(c.exercises.observe(id), c.exercises.observeUser(id), meta, history, stats) { e, u, (p, s, a), h, st ->
+        ExerciseUi(e, u, p, s, a, h, st)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseUi())
 
     fun toggleFavorite() = viewModelScope.launch { c.exercises.toggleFavorite(id) }
@@ -136,12 +140,20 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
             StackCard(Modifier.fillMaxWidth(), onClick = { editRest = true }, onClickLabel = "Change rest time") {
                 Text(if (rest <= 0) "No automatic rest timer" else "${Fmt.duration(rest * 1000L)} after each set" + if (ui.user?.restS != null) " (your setting)" else "", Modifier.padding(14.dp), style = StackUpTheme.type.body, color = c.ink)
             }
+            if (e.instructions != null) {
+                SectionLabel("How to")
+                Text(e.instructions, style = StackUpTheme.type.body, color = c.ink)
+            }
+            io.github.harshaggarwal18.stackup.ui.progress.ExerciseProgress(ui.stats, e.tracking, settings)
             SectionLabel("History")
             if (ui.history.isEmpty()) Muted("No finished workouts with this exercise yet.")
             ui.history.forEach { h ->
                 StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = { onOpenSession(h.session.id) }, onClickLabel = "Open workout") {
                     Column(Modifier.padding(14.dp)) {
-                        Text(Fmt.day(h.session.localDate) + " · " + h.session.name, style = StackUpTheme.type.bodyStrong, color = c.ink)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(Fmt.day(h.session.localDate) + " · " + h.session.name, style = StackUpTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+                            if (ui.stats.prs.any { it.sessionId == h.session.id }) io.github.harshaggarwal18.stackup.ui.components.PrTag()
+                        }
                         val done = h.sets.filter { it.completed }
                         Text(
                             if (done.isEmpty()) "No completed sets" else done.joinToString("   ") { Fmt.setSummary(it, h.se.trackingSnapshot, settings.massUnit, Fmt.distanceUnitFor(h.se.trackingSnapshot, settings.distanceUnit)) },

@@ -44,3 +44,24 @@ Verified
 Not verified (needs a phone): notification delivery timing, vibration/sound, keyboard behaviour, real scrolling.
 Next
 - Phase C: PRs and e1RM, exercise charts, weekly muscle sets + body map, cardio pace, plate calculator, summaries.
+
+## 2026-12-19 — Phases C, D, E (complete feature set, 1.0.0)
+Done
+- Phase C: records (12 kinds, recomputed from history), Epley e1RM, exercise charts, "vs last time" in the workout,
+  weekly/monthly summaries, consistency, muscle sets + front/back body map, cardio pace/speed, plate calculator.
+- Phase D: body weight + measurements (custom types, kg/lb, cm/in, charts), private progress photos (camera +
+  Photo Picker, EXIF stripped, compare), Health Connect steps (READ_STEPS only, local-day aggregates, cached,
+  no-data ≠ 0), file backup/restore (validated zip, replace or merge, optional photos), CSV export,
+  Google Drive appDataFolder backup (needs the owner's Cloud project), plan import (xlsx/csv/AI text →
+  routines + "Next in your plan") and routine export to the same Excel format. docs/PLAN_IMPORT.md.
+- Phase E: release build (R8, 14 MB, debug-key signed so it updates earlier installs), version 1.0.0 (code 3),
+  CI uploads `StackUp-<run>` (release) and `StackUp-debug-<run>`. README: features, permissions, Health Connect,
+  Drive setup, limitations.
+Verified
+- `./gradlew testDebugUnitTest` → 68 tests, 0 failures (adds analytics, plates, plan parser, backup round trip and
+  rejection, steps states/cache/date range, photo delete, plan import/advance/export, summaries).
+- `./gradlew lintDebug assembleDebug assembleRelease` → success; release cert SHA-256 15c3c751…3d0671.
+Not verified (needs a phone): rest notification timing, vibration/sound, Health Connect + Samsung Health, camera,
+Google sign-in/Drive, release build at run time, large-font layouts of the new screens.
+Next
+- Owner: install 1.0.0, run one workout, try plan import; set up the Google Cloud project for Drive (README).

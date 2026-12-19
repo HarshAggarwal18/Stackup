@@ -4,11 +4,13 @@ A private, offline workout journal for Android: see what you did last time, log 
 your progress. Built for gym lifting, home workouts, yoga and Indian traditional training. No account, no ads,
 no server. Personal open-source project (Apache-2.0).
 
-Status: **in development** (phases A and B of E done: workout logging works). See [docs/PROGRESS.md](docs/PROGRESS.md).
+Status: **version 1.0.0**: all planned features built; some need checking on a real phone (listed below).
+Progress log: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Get the app on your phone
 1. Open this repository on GitHub → **Actions** → the latest green **Android build** run.
-2. Under **Artifacts**, download `StackUp-debug-<number>` (a zip), open it, and tap the `.apk` inside.
+2. Under **Artifacts**, download `StackUp-<number>` (a zip), open it, and tap the `.apk` inside.
+   `StackUp-debug-<number>` is the larger test build of the same code.
 3. Allow installs from your browser or file manager when Android asks.
 Signing: builds are signed with one fixed key only once the repository secret `DEBUG_KEYSTORE_B64` is set
 (Settings → Secrets and variables → Actions). Until then each build gets a new throwaway key, so Android refuses to
@@ -21,14 +23,51 @@ install it over the previous one: you would have to uninstall first, which delet
 - Live workout: last time beside every set, goals, one-tap tick, warm-up/drop/failure sets, RPE/RIR, supersets,
   notes, rest timer. Everything is saved as you type, so closing the app loses nothing.
 - History with calendar, edit or delete past workouts, update a routine from a workout only when you choose to.
+- Progress: personal records (heaviest, estimated 1-rep max, most reps, best set and workout volume, and time,
+  distance and pace for cardio), exercise charts, "vs last time" while you lift, weekly/monthly summaries,
+  consistency, muscle sets with a front/back body map, and a plate calculator.
+- Body: body weight and measurements (waist, chest, hips, arms, thighs, calves, custom) with charts and kg/lb,
+  cm/in. Progress photos kept privately inside the app, with side-by-side comparison.
+- Steps from Health Connect (Samsung Health and other apps that share steps). Read-only, steps only.
+- Import a plan: Excel template + AI instructions → import → routines and "Next in your plan".
+  See [docs/PLAN_IMPORT.md](docs/PLAN_IMPORT.md). Export your routines to the same Excel format.
+- Your data: backup and restore to a file (photos optional), CSV export, optional Google Drive backup.
 - How numbers are counted: [docs/ANALYTICS.md](docs/ANALYTICS.md).
 
+## Steps (Health Connect)
+1. In Samsung Health: Settings → Health Connect (or "Connected services") → allow it to share **Steps**.
+   Labels vary by version.
+2. In StackUp: Progress → Steps → Connect, and allow **Steps** only.
+3. Steps appear after Samsung Health syncs to Health Connect; pull to refresh or reopen the screen.
+Other apps work only if they write steps to Health Connect. A day with no data shows "no data", not 0.
+
+## Google Drive backup (optional, needs one-time setup by the owner)
+Backups go to the app's hidden Drive folder (only StackUp can see it), newest 5 kept. It needs a free Google
+Cloud project with an **Android OAuth client**:
+1. console.cloud.google.com → new project → APIs & Services → enable **Google Drive API**.
+2. OAuth consent screen → External → add your Gmail as a test user → add scope `.../auth/drive.appdata`.
+3. Credentials → Create OAuth client ID → Android → package `io.github.harshaggarwal18.stackup`,
+   SHA-1 `87:2B:1B:10:17:42:97:46:FC:77:FE:1B:D4:59:A8:B4:D5:9F:60:87` (the stable signing key).
+No code change is needed after that. Until it is set up, the Drive button reports that sign-in failed;
+file backups work without it.
+
+## Known limitations
+- Not tested on a real phone from this build environment: notifications timing, vibration/sound, Health Connect
+  with Samsung Health, camera capture, Google sign-in, and the shrunk release build at run time.
+- 304 exercises (not 500+); written how-to steps are only shown where available.
+- Weights for an imported "70%" goal are shown as a percentage; the app does not calculate them for you.
+
 ## Build it yourself
-JDK 21 and the Android SDK (platform 37.2, build-tools 37.0.0). Then `./gradlew assembleDebug`.
+JDK 21 and the Android SDK (platform 37.2, build-tools 37.0.0). Then `./gradlew assembleRelease`
+(14 MB, signed with the debug key so it installs over test builds) or `./gradlew assembleDebug`.
 Tests: `./gradlew testDebugUnitTest`. More in [CLAUDE.md](CLAUDE.md).
 
 ## Privacy
 - Everything is stored on the phone. The app has no analytics and makes no network calls in normal use.
+  The internet permission is used only when you start a Google Drive backup or restore.
+- Permissions: notifications (rest timer), vibration, internet (Drive only), Health Connect **steps read** only.
+- Progress photos stay in the app's private storage. They leave it only if you tick "include photos" in a
+  backup, and the app warns that such a file is sensitive.
 - Android's own backup is allowed only when it is end-to-end encrypted with your screen lock; progress photos are
   never included in it.
 

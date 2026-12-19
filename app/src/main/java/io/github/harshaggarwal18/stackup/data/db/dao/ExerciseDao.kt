@@ -41,6 +41,8 @@ abstract class ExerciseDao {
     @Query("SELECT * FROM exercise_user") abstract fun observeUserStates(): Flow<List<ExerciseUserEntity>>
     @Query("SELECT * FROM exercise_user WHERE exercise_id = :id") abstract fun observeUserState(id: String): Flow<ExerciseUserEntity?>
     @Query("SELECT exercise_id FROM exercise_fts WHERE exercise_fts MATCH :match") abstract suspend fun searchIds(match: String): List<String>
+    @Query("SELECT * FROM exercise_alias") abstract suspend fun allAliases(): List<ExerciseAliasEntity>
+    @Query("SELECT * FROM exercise WHERE archived = 0") abstract suspend fun allActive(): List<ExerciseEntity>
     @Query("SELECT * FROM exercise WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<String>): List<ExerciseEntity>
     @Query("SELECT * FROM exercise_muscle WHERE exercise_id IN (:ids)") abstract suspend fun musclesFor(ids: List<String>): List<ExerciseMuscleEntity>
 

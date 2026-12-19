@@ -35,7 +35,7 @@ import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 import io.github.harshaggarwal18.stackup.ui.theme.ThemeMode
 
 @Composable
-fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit = {}, onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {}) {
     val c = StackUpTheme.colors
     Column(Modifier.fillMaxSize()) {
         StackHeader(
@@ -61,13 +61,27 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
                     HorizontalDivider(color = c.soft, thickness = 2.dp)
                     SwitchRow("Sound when rest ends", settings.restSound, { v -> onChange { it.copy(restSound = v) } }, "While the app is open. In the background, Android shows a notification if you allowed it; battery saver can delay it a little.")
                 }
+                Group("Your data", c.sprout) {
+                    LinkRow("Backup, restore & export", "File, CSV or your Google Drive", onOpenBackup)
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    LinkRow("Import a workout plan", "Excel template, CSV or an AI reply", onOpenPlan)
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    LinkRow("Steps (Health Connect)", "Read-only daily steps", onOpenSteps)
+                }
                 Group("Look", c.gold) {
                     SegRow("Theme", ThemeMode.entries, settings.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { t -> onChange { it.copy(theme = t) } }
                     HorizontalDivider(color = c.soft, thickness = 2.dp)
                     SwitchRow("Show coach pictures", settings.showMascots, { v -> onChange { it.copy(showMascots = v) } }, "Characters in headers and empty screens")
                 }
+                Group("Privacy", c.coral) {
+                    Muted(
+                        "Everything stays on this phone: no account, no ads, no analytics. The internet is used only if you back up to Google Drive. " +
+                            "Steps are read from Health Connect only with your permission and only while StackUp is open. Progress photos never leave the app unless you put them in a backup file.",
+                        Modifier.padding(14.dp),
+                    )
+                }
                 Muted(
-                    "StackUp ${BuildConfig.VERSION_NAME}. Fonts: Fredoka and Nunito, SIL Open Font License 1.1. Pictures and characters made for StackUp.",
+                    "StackUp ${BuildConfig.VERSION_NAME}. Apache License 2.0. Fonts: Fredoka and Nunito, SIL Open Font License 1.1. Exercise pictures and characters made for StackUp. Estimated 1-rep max uses the Epley formula.",
                     Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
             }
@@ -90,5 +104,16 @@ private fun <T> SegRow(label: String, options: List<T>, selected: T, text: (T) -
     ) {
         Text(label, style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.ink, modifier = Modifier.weight(1f))
         Segmented(options, selected, text, onSelect)
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, note: String, onClick: () -> Unit) {
+    io.github.harshaggarwal18.stackup.ui.common.ClickRow(onClick, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), label = "Open $title") {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.ink)
+            Muted(note)
+        }
+        androidx.compose.material3.Icon(StackIcons.ChevronRight, null, tint = StackUpTheme.colors.ink2)
     }
 }

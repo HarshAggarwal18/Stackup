@@ -89,6 +89,22 @@ object Fmt {
         return "%,d %s".format(Locale.getDefault(), v.toLong(), unit.symbol)
     }
 
+    /** "5.2 km" (or metres under 1 km when the unit is km). */
+    fun distanceWithUnit(mm: Long, unit: DistanceUnit): String =
+        if (unit == DistanceUnit.KM && mm < Units.MM_PER_KM) "${distance(mm, DistanceUnit.M)} m" else "${distance(mm, unit)} ${distanceSymbol(unit)}"
+
+    /** Pace from ms per km, shown per km or per mile: "5:12 /km". */
+    fun pace(msPerKm: Long, unit: DistanceUnit): String {
+        val perUnit = if (unit == DistanceUnit.MI) msPerKm * Units.MM_PER_MI / Units.MM_PER_KM else msPerKm
+        return duration(perUnit) + if (unit == DistanceUnit.MI) " /mi" else " /km"
+    }
+
+    /** Speed from km/h x 100: "12.4 km/h" or "7.7 mph". */
+    fun speed(kmhX100: Long, unit: DistanceUnit): String {
+        val v = if (unit == DistanceUnit.MI) kmhX100 * Units.MM_PER_KM.toDouble() / Units.MM_PER_MI else kmhX100.toDouble()
+        return "%.1f %s".format(Locale.getDefault(), v / 100, if (unit == DistanceUnit.MI) "mph" else "km/h")
+    }
+
     fun minutes(ms: Long): String {
         val m = ms / 60_000
         return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"

@@ -27,6 +27,27 @@ Plain rules, so numbers mean the same thing everywhere in the app.
 - Weights are stored exactly in milligrams, with the number and unit you typed, so switching between
   kg and lb never changes what you logged. Converted values are shown to 0.1.
 
-## Estimated 1-rep max (phase C)
+## Estimated 1-rep max
 - Epley formula: load × (1 + reps / 30), for 2–12 reps. A real single uses the weight lifted.
 - Always labelled as an estimate.
+- Over 12 reps there is no estimate. Timed, distance and assisted exercises have no 1-rep max.
+
+## Personal records
+- Kinds: heaviest weight, estimated 1-rep max, most reps, best set volume, best workout volume; added load
+  (weighted bodyweight), least assistance (assisted: lower is better), longest time, longest distance,
+  fastest pace, workout distance, workout reps.
+- Only completed working sets (warm-ups never; drop and failure sets do).
+- The first workout with an exercise sets the baseline; it is not shown as a record.
+- A workout gets at most one record of each kind per exercise, when its best beats every earlier workout.
+- Records are recomputed from the whole history each time, so editing or deleting a workout updates them.
+
+## Cardio
+- Pace (min/km) and speed (km/h) only when both distance and time are above zero.
+
+## Summaries
+- Weeks run Monday–Sunday in the phone's time zone; months are calendar months.
+- "vs last period" compares each exercise's best estimated 1-rep max (or best weight) with the period before.
+
+## Plate calculator
+- Per-side plates are the fewest that reach the target exactly; among ties, bigger plates first.
+- If the target cannot be loaded with your plates, the nearest lighter and heavier totals are offered.

@@ -1,0 +1,49 @@
+You are helping me write a workout plan for my workout app, StackUp.
+The app imports plans as CSV. Reply with ONE CSV code block and nothing else
+inside it. Before the code block you may write at most 3 short lines.
+
+MY DETAILS (edit these before sending):
+- Goal: <e.g. build muscle / get stronger / lose fat / sport>
+- Days per week: <e.g. 4>
+- Weeks: <e.g. 4, or 1 for a repeating week>
+- Equipment: <e.g. full gym / dumbbells up to 10 kg / bodyweight only>
+- Units: <kg or lb>
+- Experience and limits: <e.g. beginner, knee pain on deep squats>
+
+CSV FORMAT
+Header row, exactly these columns in this order:
+plan,week,day,day_name,order,superset,exercise,sets,reps,weight,unit,time,distance,rpe,rir,rest,set_type,notes
+
+- plan: plan name, on the first row (may repeat on every row).
+- week: 1, 2, 3... Leave blank if the same week repeats.
+- day: day number inside the week, 1, 2, 3...
+- day_name: short name for that day's workout, the same on every row of that
+  day and the same name for that day in every week (e.g. "Push A").
+- order: exercise position in the day, 1, 2, 3... Use the same order number on
+  two rows for warm-up sets and then working sets of the same exercise.
+- superset: a letter (A, B...) on exercises done back to back; else blank.
+- exercise: use a name from the EXERCISES list below, spelled exactly.
+  If nothing fits, write the clearest common name; the app will ask me.
+- sets: number of sets in this row.
+- reps: a number (8), a range (8-12) or AMRAP. Blank for timed or distance work.
+- weight: a number, BW (bodyweight), BW+10 (bodyweight plus 10), or a
+  percent of one-rep max like 70%. Blank if I should choose.
+- unit: kg or lb when weight is a number.
+- time: seconds (45) or m:ss (0:45, 30:00) for holds and cardio.
+- distance: number with m, km or mi (400 m, 5 km).
+- rpe: target effort 1-10, or rir: reps in reserve 0-5. Not both.
+- rest: rest after each set, seconds or m:ss.
+- set_type: blank, warmup, drop or failure.
+- notes: one short coaching cue. If a note contains a comma, wrap it in "quotes".
+- A rest day: one row with day_name Rest and no exercise.
+- A note for the whole day: a row with exercise blank and only notes.
+- Use a dot for decimals (62.5). No totals, no extra columns, no empty
+  lines between rows.
+
+EXAMPLE (2 rows):
+plan,week,day,day_name,order,superset,exercise,sets,reps,weight,unit,time,distance,rpe,rir,rest,set_type,notes
+Upper Lower,1,1,Upper A,1,,Barbell Bench Press,3,6-8,60,kg,,,8,,2:00,,"Pause on the chest"
+Upper Lower,1,1,Upper A,2,A,Plank,3,,,,0:45,,,,,,
+
+EXERCISES (id, name, nicknames):
+{{EXERCISE_LIST}}

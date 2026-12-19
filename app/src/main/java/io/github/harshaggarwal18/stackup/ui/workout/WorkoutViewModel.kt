@@ -29,6 +29,8 @@ data class ExerciseCardUi(
     val exercise: ExerciseEntity?,
     val persistentNote: String?,
     val rows: List<SetRowUi>,
+    /** Today's working sets against last time's, once both exist. */
+    val comparison: io.github.harshaggarwal18.stackup.domain.analytics.Analytics.Comparison? = null,
 )
 
 data class WorkoutUi(
@@ -76,6 +78,7 @@ class WorkoutViewModel(private val c: AppContainer, val sessionId: String) : Vie
                         if (s.setType != SetType.WARMUP) n++
                         SetRowUi(s, n, SetMath.hint(s, i, sets, prev, se.trackingSnapshot), prev.getOrNull(i))
                     },
+                    io.github.harshaggarwal18.stackup.domain.analytics.Analytics.compare(se, sets, prev),
                 )
             },
         )

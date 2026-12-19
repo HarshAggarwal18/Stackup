@@ -37,13 +37,19 @@ jobs:
             echo "::warning::DEBUG_KEYSTORE_B64 secret missing: this APK uses a throwaway key and cannot update an earlier install."
           fi
       - name: Lint, unit tests, build
-        run: ./gradlew --stacktrace lintDebug testDebugUnitTest assembleDebug -Proborazzi.test.record=true
-      - name: Upload APK
+        run: ./gradlew --stacktrace lintDebug testDebugUnitTest assembleDebug assembleRelease -Proborazzi.test.record=true
+      - name: Upload APK (install this one)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StackUp-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+      - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: StackUp-debug-${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
+          retention-days: 14
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

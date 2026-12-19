@@ -249,6 +249,7 @@ private fun ExerciseCard(
                 card.exercise?.caution?.let { NoteLine("Careful", it) }
                 if (card.rows.isNotEmpty()) SetHeader(fieldsFor(card), settings.massUnit, Fmt.distanceUnitFor(card.se.trackingSnapshot, settings.distanceUnit), card.se.loadConventionSnapshot)
                 card.rows.forEach { row(it) }
+                card.comparison?.let { cmp -> Comparison(cmp, card.se.trackingSnapshot, settings) }
                 StackButton("Add set", onAddSet, Modifier.fillMaxWidth().padding(top = 6.dp), kind = ButtonKind.Quiet, icon = StackIcons.Plus)
             }
         }
@@ -340,4 +341,21 @@ private fun EffortDialog(s: SessionSetEntity, onSave: (Int?, Int?) -> Unit, onDi
         },
         dismissButton = { StackButton("Cancel", onDismiss, kind = ButtonKind.Quiet) },
     )
+}
+
+
+/** "vs last time: top +2.5 kg · reps +3 · volume +120 kg". Plain differences, no advice. */
+@Composable
+private fun Comparison(cmp: io.github.harshaggarwal18.stackup.domain.analytics.Analytics.Comparison, tracking: io.github.harshaggarwal18.stackup.data.db.entity.Tracking, settings: Settings) {
+    val u = settings.massUnit
+    fun signed(v: Long, text: (Long) -> String) = when { v > 0 -> "+" + text(v); v < 0 -> "−" + text(-v); else -> "same" }
+    val parts = buildList {
+        cmp.topLoadMg?.let { add("top " + signed(it) { v -> Fmt.mass(v, u) + " " + u.symbol }) }
+        cmp.repsDiff?.let { add("reps " + signed(it.toLong()) { v -> v.toString() }) }
+        cmp.volumeDiffMgReps?.let { add("volume " + signed(it) { v -> Fmt.volume(v, u) }) }
+        cmp.durationDiffMs?.let { add("time " + signed(it) { v -> Fmt.duration(v) }) }
+        cmp.distanceDiffMm?.let { add("distance " + signed(it) { v -> Fmt.distanceWithUnit(v, Fmt.distanceUnitFor(tracking, settings.distanceUnit)) }) }
+    }
+    if (parts.isEmpty()) return
+    io.github.harshaggarwal18.stackup.ui.components.Muted("vs last time: " + parts.joinToString(" · "), Modifier.padding(top = 6.dp))
 }

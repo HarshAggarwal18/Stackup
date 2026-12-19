@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.harshaggarwal18.stackup.core.DistanceUnit
@@ -24,6 +25,15 @@ data class Settings(
     val restSound: Boolean = true,
     val restVibrate: Boolean = true,
     val showMascots: Boolean = true,
+    /** Plate calculator, thousandths of the unit (20 kg = 20000). */
+    val barKg: Long = 20_000,
+    val barLb: Long = 45_000,
+    val platesKg: Set<Long> = setOf(25_000, 20_000, 15_000, 10_000, 5_000, 2_500, 1_250),
+    val platesLb: Set<Long> = setOf(45_000, 35_000, 25_000, 10_000, 5_000, 2_500),
+    /** Back up to Google Drive after each finished workout (only once Drive is connected). */
+    val driveAutoBackup: Boolean = false,
+    /** Daily step goal line on the steps chart; 0 = none. */
+    val stepGoal: Int = 0,
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -41,11 +51,23 @@ class SettingsStore(context: Context) {
         val sound = booleanPreferencesKey("rest_sound")
         val vibrate = booleanPreferencesKey("rest_vibrate")
         val mascots = booleanPreferencesKey("show_mascots")
+        val barKg = longPreferencesKey("bar_kg")
+        val barLb = longPreferencesKey("bar_lb")
+        val platesKg = stringPreferencesKey("plates_kg")
+        val platesLb = stringPreferencesKey("plates_lb")
+        val driveAuto = booleanPreferencesKey("drive_auto_backup")
+        val stepGoal = intPreferencesKey("step_goal")
+        val lastDrive = longPreferencesKey("last_drive_backup")
     }
 
-    val settings: Flow<Settings> = store.data.map { p ->
+    val settings: Flow<Settings> = store.data.map(::read)
+
+    private fun longs(raw: String?, default: Set<Long>): Set<Long> =
+        raw?.split(',')?.mapNotNull { it.trim().toLongOrNull()?.takeIf { v -> v in 1..1_000_000 } }?.toSet() ?: default
+
+    private fun read(p: Preferences): Settings {
         val d = Settings()
-        Settings(
+        return Settings(
             massUnit = enumOr(p[Keys.mass], d.massUnit),
             lengthUnit = enumOr(p[Keys.length], d.lengthUnit),
             distanceUnit = enumOr(p[Keys.distance], d.distanceUnit),
@@ -54,18 +76,18 @@ class SettingsStore(context: Context) {
             restSound = p[Keys.sound] ?: d.restSound,
             restVibrate = p[Keys.vibrate] ?: d.restVibrate,
             showMascots = p[Keys.mascots] ?: d.showMascots,
+            barKg = p[Keys.barKg]?.coerceIn(0, 100_000) ?: d.barKg,
+            barLb = p[Keys.barLb]?.coerceIn(0, 200_000) ?: d.barLb,
+            platesKg = longs(p[Keys.platesKg], d.platesKg),
+            platesLb = longs(p[Keys.platesLb], d.platesLb),
+            driveAutoBackup = p[Keys.driveAuto] ?: d.driveAutoBackup,
+            stepGoal = p[Keys.stepGoal]?.coerceIn(0, 100_000) ?: d.stepGoal,
         )
     }
 
     suspend fun update(transform: (Settings) -> Settings) {
         store.edit { p ->
-            val cur = Settings(
-                massUnit = enumOr(p[Keys.mass], MassUnit.KG), lengthUnit = enumOr(p[Keys.length], LengthUnit.CM),
-                distanceUnit = enumOr(p[Keys.distance], DistanceUnit.KM), theme = enumOr(p[Keys.theme], ThemeMode.SYSTEM),
-                defaultRestS = p[Keys.rest] ?: 120, restSound = p[Keys.sound] ?: true, restVibrate = p[Keys.vibrate] ?: true,
-                showMascots = p[Keys.mascots] ?: true,
-            )
-            val n = transform(cur)
+            val n = transform(read(p))
             p[Keys.mass] = n.massUnit.name
             p[Keys.length] = n.lengthUnit.name
             p[Keys.distance] = n.distanceUnit.name
@@ -74,8 +96,18 @@ class SettingsStore(context: Context) {
             p[Keys.sound] = n.restSound
             p[Keys.vibrate] = n.restVibrate
             p[Keys.mascots] = n.showMascots
+            p[Keys.barKg] = n.barKg
+            p[Keys.barLb] = n.barLb
+            p[Keys.platesKg] = n.platesKg.joinToString(",")
+            p[Keys.platesLb] = n.platesLb.joinToString(",")
+            p[Keys.driveAuto] = n.driveAutoBackup
+            p[Keys.stepGoal] = n.stepGoal
         }
     }
+
+    /** When the last Drive backup finished (epoch ms), 0 = never. */
+    val lastDriveBackup: Flow<Long> = store.data.map { it[Keys.lastDrive] ?: 0L }
+    suspend fun markDriveBackup(at: Long) { store.edit { it[Keys.lastDrive] = at } }
 
     private inline fun <reified E : Enum<E>> enumOr(raw: String?, default: E): E =
         raw?.let { r -> enumValues<E>().firstOrNull { it.name == r } } ?: default

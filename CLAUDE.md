@@ -15,7 +15,8 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - Out of scope: food/water/sleep/mood, AI coach, social, ads, payments, widgets, GPS, watch app.
 
 ## Commands (JDK 21; SDK at /opt/android-sdk via local.properties)
-- Build APK: `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
+- Build APK: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (debug-key signed)
+  or `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
 - Unit + Robolectric tests: `./gradlew testDebugUnitTest`
 - Screenshots: `./gradlew testDebugUnitTest --tests '*ScreenshotTest*' -Proborazzi.test.record=true` → `app/build/screenshots/`
 - Lint: `./gradlew lintDebug`
@@ -33,7 +34,7 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 5. One active workout at a time (`active_workout` slot) and Start is idempotent (`client_token`).
 6. Never destructive migrations. Bump the DB version + add a migration + test for any schema change
    once an APK has been shared. Schemas are exported to `app/schemas/`.
-7. No network in normal operation; no analytics SDKs. Photos never leave app storage unless the person
+7. No network in normal operation (INTERNET is only for a user-started Drive backup); no analytics SDKs. Photos never leave app storage unless the person
    explicitly includes them in a backup.
 8. Every touch target ≥ 48 dp; text ≥ 12 sp; icon buttons have content descriptions.
 9. Design tokens come from the signed-off canvas (`ui/theme`). Hard "plate" shadow only on pressable things.
