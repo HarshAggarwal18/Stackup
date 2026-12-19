@@ -1,0 +1,44 @@
+# StackUp — notes for Claude Code sessions
+
+Offline-first Android workout journal. Personal/open-source (Apache-2.0). Not for the Play Store.
+Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetpack Compose + Room.
+
+## Scope lock (do not add features beyond this list)
+- P0: workouts (empty/routine/repeat), fast set logging, last-session values, exercise library + custom,
+  routines, rest timer, exercise/routine/session notes, history + calendar, PRs + charts,
+  process-death recovery, file backup/restore, CSV export.
+- P1: set types, RPE/RIR, supersets, muscle distribution + heatmap, exercise pictures, body weight,
+  e1RM, basic cardio, plate calculator, weekly/monthly summaries.
+- P2 (only): body measurements, private progress photos, Health Connect steps (READ_STEPS only).
+- Added by the owner: plan import (Excel/CSV/AI reply, see docs/PLAN_IMPORT.md) and optional
+  Google Drive backup (appDataFolder; needs the owner's Google Cloud project, phase D).
+- Out of scope: food/water/sleep/mood, AI coach, social, ads, payments, widgets, GPS, watch app.
+
+## Commands (JDK 21; SDK at /opt/android-sdk via local.properties)
+- Build APK: `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
+- Unit + Robolectric tests: `./gradlew testDebugUnitTest`
+- Screenshots: `./gradlew testDebugUnitTest --tests '*ScreenshotTest*' -Proborazzi.test.record=true` → `app/build/screenshots/`
+- Lint: `./gradlew lintDebug`
+- CI: `.github/workflows/android.yml` (lint, tests, APK artifact `StackUp-debug-<run>`).
+
+## Invariants (break none of these)
+1. Room is the single source of truth; every user edit writes through immediately, in a transaction.
+2. Units: mass in mg, length in µm, distance in mm, time in ms, all `Long`. Keep the typed value + unit
+   (`entered_*`) so the same unit shows it back exactly. Never store `Double`.
+3. History is a snapshot: sessions copy names/settings; routine or exercise edits never change history.
+4. Only completed sets count in analytics; warm-ups are excluded from volume and PRs.
+5. One active workout at a time (`active_workout` slot) and Start is idempotent (`client_token`).
+6. Never destructive migrations. Bump the DB version + add a migration + test for any schema change
+   once an APK has been shared. Schemas are exported to `app/schemas/`.
+7. No network in normal operation; no analytics SDKs. Photos never leave app storage unless the person
+   explicitly includes them in a backup.
+8. Every touch target ≥ 48 dp; text ≥ 12 sp; icon buttons have content descriptions.
+9. Design tokens come from the signed-off canvas (`ui/theme`). Hard "plate" shadow only on pressable things.
+   Characters are transparent cut-outs, never boxed.
+
+## Conventions
+- Packages: `core/` (units, ids, time), `data/` (db, prefs, repos), `domain/` (pure Kotlin logic, JVM-tested),
+  `ui/` (theme, components, one package per screen), `nav/`.
+- Dependencies are wired by hand in `AppContainer`; no DI framework.
+- No placeholder features in shipped builds; if a flow is not built yet, its entry point is disabled and says so.
+- Keep docs/PROGRESS.md updated at each checkpoint (what changed, commands run, results, next step).
