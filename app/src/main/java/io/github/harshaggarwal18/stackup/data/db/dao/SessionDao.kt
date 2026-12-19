@@ -14,6 +14,17 @@ import io.github.harshaggarwal18.stackup.data.db.entity.SessionSetEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.SessionStatus
 import kotlinx.coroutines.flow.Flow
 
+data class SessionSummaryRow(
+    @androidx.room.Embedded val session: SessionEntity,
+    @androidx.room.ColumnInfo(name = "exercise_count") val exerciseCount: Int,
+    @androidx.room.ColumnInfo(name = "set_count") val setCount: Int,
+)
+
+data class SessionExerciseName(
+    @androidx.room.ColumnInfo(name = "session_id") val sessionId: String,
+    @androidx.room.ColumnInfo(name = "name_snapshot") val name: String,
+)
+
 sealed interface StartResult {
     val session: SessionEntity
     /** A new session was created. */
@@ -74,6 +85,40 @@ abstract class SessionDao {
         """,
     )
     abstract suspend fun lastFinishedSets(exerciseId: String, excludeSessionId: String): List<SessionSetEntity>
+
+
+    @Query("SELECT * FROM session_set WHERE id = :id") abstract suspend fun setById(id: String): SessionSetEntity?
+    @Query("SELECT * FROM session_exercise WHERE id = :id") abstract suspend fun exerciseById(id: String): SessionExerciseEntity?
+    @Query("UPDATE session_exercise SET position = :position WHERE id = :id") abstract suspend fun setExercisePosition(id: String, position: Int)
+    @Query("UPDATE session_set SET position = :position WHERE id = :id") abstract suspend fun setSetPosition(id: String, position: Int)
+    @Query("DELETE FROM session WHERE id = :id") abstract suspend fun deleteSession(id: String)
+    @Query("SELECT * FROM session_set WHERE session_exercise_id IN (SELECT id FROM session_exercise WHERE session_id = :sessionId) ORDER BY position")
+    abstract suspend fun setsOfSession(sessionId: String): List<SessionSetEntity>
+
+    @Query(
+        """
+        SELECT s.*,
+          (SELECT COUNT(*) FROM session_exercise se WHERE se.session_id = s.id) AS exercise_count,
+          (SELECT COUNT(*) FROM session_set st JOIN session_exercise se ON se.id = st.session_exercise_id
+             WHERE se.session_id = s.id AND st.completed = 1) AS set_count
+        FROM session s WHERE s.status = 'FINISHED' ORDER BY s.started_at DESC LIMIT :limit
+        """,
+    )
+    abstract fun observeFinishedSummaries(limit: Int): Flow<List<SessionSummaryRow>>
+
+    @Query("SELECT session_id, name_snapshot FROM session_exercise WHERE session_id IN (:ids) ORDER BY session_id, position")
+    abstract suspend fun exerciseNames(ids: List<String>): List<SessionExerciseName>
+
+    /** Finished appearances of an exercise, newest first, for the exercise history screen. */
+    @Query(
+        """
+        SELECT se.* FROM session_exercise se JOIN session s ON s.id = se.session_id
+        WHERE se.exercise_id = :exerciseId AND s.status = 'FINISHED' ORDER BY s.started_at DESC LIMIT :limit
+        """,
+    )
+    abstract fun observeExerciseHistory(exerciseId: String, limit: Int): Flow<List<SessionExerciseEntity>>
+    @Query("SELECT * FROM session WHERE id IN (:ids)") abstract suspend fun sessionsByIds(ids: List<String>): List<SessionEntity>
+    @Query("SELECT * FROM session_set WHERE session_exercise_id IN (:ids) ORDER BY position") abstract suspend fun setsFor(ids: List<String>): List<SessionSetEntity>
 
     @Query("SELECT * FROM session WHERE status = 'FINISHED' ORDER BY started_at DESC LIMIT :limit OFFSET :offset")
     abstract suspend fun finishedPage(limit: Int, offset: Int): List<SessionEntity>

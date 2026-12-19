@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -15,15 +17,26 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import io.github.harshaggarwal18.stackup.data.prefs.Settings
+import io.github.harshaggarwal18.stackup.ui.common.appContainer
 import io.github.harshaggarwal18.stackup.ui.components.StackNavBar
 import io.github.harshaggarwal18.stackup.ui.components.TopTab
 import io.github.harshaggarwal18.stackup.ui.history.HistoryScreen
+import io.github.harshaggarwal18.stackup.ui.history.SessionScreen
+import io.github.harshaggarwal18.stackup.ui.library.CustomExerciseScreen
+import io.github.harshaggarwal18.stackup.ui.library.ExerciseScreen
+import io.github.harshaggarwal18.stackup.ui.library.LibraryScreen
 import io.github.harshaggarwal18.stackup.ui.progress.ProgressScreen
+import io.github.harshaggarwal18.stackup.ui.routines.RoutineEditScreen
 import io.github.harshaggarwal18.stackup.ui.routines.RoutinesScreen
 import io.github.harshaggarwal18.stackup.ui.settings.SettingsScreen
+import io.github.harshaggarwal18.stackup.ui.start.StartKind
+import io.github.harshaggarwal18.stackup.ui.start.rememberStarter
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 import io.github.harshaggarwal18.stackup.ui.today.TodayScreen
+import io.github.harshaggarwal18.stackup.ui.workout.SummaryScreen
+import io.github.harshaggarwal18.stackup.ui.workout.WorkoutScreen
 
 private fun TopTab.route(): Any = when (this) {
     TopTab.Today -> TodayRoute
@@ -32,33 +45,81 @@ private fun TopTab.route(): Any = when (this) {
     TopTab.Progress -> ProgressRoute
 }
 
+private const val PICKED = "picked_exercise_ids"
+
+/** Ids the library picker handed back to this screen, if any. */
+@Composable
+private fun NavBackStackEntry.picked(): List<String>? {
+    val v by savedStateHandle.getStateFlow<ArrayList<String>?>(PICKED, null).collectAsStateWithLifecycle()
+    return v
+}
+
 @Composable
 fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -> Unit, nav: NavHostController = rememberNavController()) {
     val entry by nav.currentBackStackEntryAsState()
     val dest = entry?.destination
     val tab = TopTab.entries.firstOrNull { t -> dest?.hasRoute(t.route()::class) == true }
+    val container = appContainer()
+    val active by container.workouts.active.collectAsStateWithLifecycle(null)
+    val openWorkout = { id: String -> nav.navigate(WorkoutRoute(id)) { launchSingleTop = true } }
+    val starter = rememberStarter(openWorkout)
     val openSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }
+    val openSession = { id: String -> nav.navigate(SessionRoute(id)) }
+    val switchTab = { t: TopTab ->
+        nav.navigate(t.route()) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     Column(Modifier.fillMaxSize().background(StackUpTheme.colors.bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             NavHost(nav, startDestination = TodayRoute) {
-                composable<TodayRoute> { TodayScreen(onOpenSettings = openSettings) }
-                composable<RoutinesRoute> { RoutinesScreen(onOpenSettings = openSettings) }
-                composable<HistoryRoute> { HistoryScreen(onOpenSettings = openSettings) }
+                composable<TodayRoute> { TodayScreen(openSettings, openWorkout, openSession, onOpenRoutines = { switchTab(TopTab.Routines) }) }
+                composable<RoutinesRoute> {
+                    RoutinesScreen(openSettings, onOpenLibrary = { nav.navigate(LibraryRoute()) }, onEdit = { nav.navigate(RoutineEditRoute(it)) }, onOpenWorkout = openWorkout)
+                }
+                composable<HistoryRoute> { HistoryScreen(openSettings, openSession) }
                 composable<ProgressRoute> { ProgressScreen(onOpenSettings = openSettings) }
                 composable<SettingsRoute> { SettingsScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
+                composable<LibraryRoute> { e ->
+                    val r = e.toRoute<LibraryRoute>()
+                    LibraryScreen(
+                        pickMode = r.pick, onBack = { nav.popBackStack() },
+                        onOpen = { nav.navigate(ExerciseRoute(it)) }, onCreate = { nav.navigate(CustomExerciseRoute) },
+                        onPicked = { ids -> nav.previousBackStackEntry?.savedStateHandle?.set(PICKED, ArrayList(ids)); nav.popBackStack() },
+                    )
+                }
+                composable<ExerciseRoute> { e -> ExerciseScreen(e.toRoute<ExerciseRoute>().id, settings, onBack = { nav.popBackStack() }, onOpenSession = openSession) }
+                composable<CustomExerciseRoute> { CustomExerciseScreen(onBack = { nav.popBackStack() }, onCreated = { nav.popBackStack() }) }
+                composable<RoutineEditRoute> { e ->
+                    RoutineEditScreen(
+                        e.toRoute<RoutineEditRoute>().id, settings, e.picked(), onPickedConsumed = { e.savedStateHandle[PICKED] = null },
+                        onBack = { nav.popBackStack() }, onAddExercises = { nav.navigate(LibraryRoute(pick = true)) },
+                    )
+                }
+                composable<WorkoutRoute> { e ->
+                    val id = e.toRoute<WorkoutRoute>().id
+                    WorkoutScreen(
+                        id, settings, e.picked(), onPickedConsumed = { e.savedStateHandle[PICKED] = null },
+                        onBack = { nav.popBackStack() }, onAddExercises = { nav.navigate(LibraryRoute(pick = true)) },
+                        onOpenExercise = { nav.navigate(ExerciseRoute(it)) },
+                        onFinished = { nav.navigate(SummaryRoute(id)) { popUpTo<WorkoutRoute> { inclusive = true } } },
+                        onDiscarded = { nav.popBackStack() },
+                    )
+                }
+                composable<SummaryRoute> { e -> SummaryScreen(e.toRoute<SummaryRoute>().id, settings, onDone = { nav.popBackStack() }) }
+                composable<SessionRoute> { e ->
+                    val id = e.toRoute<SessionRoute>().id
+                    SessionScreen(id, settings, onBack = { nav.popBackStack() }, onEdit = { openWorkout(id) }, onOpenWorkout = openWorkout, onRoutineSaved = { switchTab(TopTab.Routines) })
+                }
             }
         }
         if (tab != null) {
             StackNavBar(
                 selected = tab,
-                onSelect = { t ->
-                    nav.navigate(t.route()) {
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-                onStart = null, // wired to the workout flow in phase B
+                onSelect = switchTab,
+                onStart = { active?.let { openWorkout(it.id) } ?: starter.start(StartKind.Empty) },
             )
         }
     }

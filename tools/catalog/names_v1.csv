@@ -1,0 +1,305 @@
+id,name,group
+BB01,Barbell Back Squat,Barbell
+BB02,Barbell Front Squat,Barbell
+BB03,Barbell Bench Press,Barbell
+BB04,Incline Barbell Bench Press,Barbell
+BB05,Decline Barbell Bench Press,Barbell
+BB06,Close-Grip Bench Press,Barbell
+BB07,Deadlift (Conventional),Barbell
+BB08,Sumo Deadlift,Barbell
+BB09,Romanian Deadlift (Barbell),Barbell
+BB10,Overhead Press (Standing),Barbell
+BB11,Bent-Over Barbell Row,Barbell
+BB12,Pendlay Row,Barbell
+BB13,Barbell Hip Thrust,Barbell
+BB14,Barbell Lunge,Barbell
+BB15,Barbell Shrug,Barbell
+BB16,Barbell Curl,Barbell
+BB17,EZ-Bar Curl,Barbell
+BB18,EZ-Bar Skull Crusher,Barbell
+BB19,Good Morning,Barbell
+BB20,Upright Row (EZ-Bar),Barbell
+BB21,Power Clean,Barbell
+BB22,Clean and Jerk,Barbell
+BB23,Snatch,Barbell
+BB24,Push Press,Barbell
+BB25,T-Bar Row,Barbell
+BB26,Landmine Press,Barbell
+BB27,Rack Pull,Barbell
+BB28,Trap Bar Deadlift,Barbell
+BB29,Reverse Barbell Curl,Barbell
+BB30,Barbell Wrist Curl,Barbell
+BB31,Overhead Squat,Barbell
+BB32,Box Squat,Barbell
+BB33,Preacher Curl (EZ-Bar),Barbell
+DB01,Dumbbell Bench Press,Dumbbell
+DB02,Incline Dumbbell Press,Dumbbell
+DB03,Dumbbell Fly,Dumbbell
+DB04,Incline Dumbbell Fly,Dumbbell
+DB05,Dumbbell Pullover,Dumbbell
+DB06,Seated Dumbbell Shoulder Press,Dumbbell
+DB07,Arnold Press,Dumbbell
+DB08,Dumbbell Lateral Raise,Dumbbell
+DB09,Dumbbell Front Raise,Dumbbell
+DB10,Bent-Over Rear Delt Fly,Dumbbell
+DB11,Dumbbell Shrug,Dumbbell
+DB12,One-Arm Dumbbell Row,Dumbbell
+DB13,Chest-Supported Dumbbell Row,Dumbbell
+DB14,Renegade Row,Dumbbell
+DB15,Dumbbell Biceps Curl,Dumbbell
+DB16,Hammer Curl,Dumbbell
+DB17,Incline Dumbbell Curl,Dumbbell
+DB18,Concentration Curl,Dumbbell
+DB20,Overhead Dumbbell Triceps Extension,Dumbbell
+DB21,Dumbbell Triceps Kickback,Dumbbell
+DB22,Goblet Squat,Dumbbell
+DB23,Dumbbell Romanian Deadlift,Dumbbell
+DB24,Bulgarian Split Squat,Dumbbell
+DB25,Dumbbell Walking Lunge,Dumbbell
+DB26,Dumbbell Step-Up,Dumbbell
+DB27,Farmer's Carry,Dumbbell
+DB28,Suitcase Carry,Dumbbell
+DB29,Dumbbell Thruster,Dumbbell
+DB30,Dumbbell Side Bend,Dumbbell
+DB31,Standing Dumbbell Calf Raise,Dumbbell
+DB32,Dumbbell Wrist Curl,Dumbbell
+DB33,Dumbbell Floor Press,Dumbbell
+DB34,Single-Leg Romanian Deadlift,Dumbbell
+DB35,Dumbbell Upright Row,Dumbbell
+DB36,Dumbbell Skull Crusher,Dumbbell
+DB37,Sumo Squat,Dumbbell
+KB01,Kettlebell Swing,Kettlebell
+KB02,Turkish Get-Up,Kettlebell
+KB03,Kettlebell Clean and Press,Kettlebell
+KB04,Kettlebell Deadlift,Kettlebell
+KB05,Double Kettlebell Front Squat,Kettlebell
+KB06,Kettlebell Snatch,Kettlebell
+MC01,Leg Press,Machine
+MC02,Hack Squat (Machine),Machine
+MC03,Smith Machine Squat,Machine
+MC04,Smith Machine Incline Press,Machine
+MC05,Leg Extension,Machine
+MC06,Lying Leg Curl,Machine
+MC07,Seated Leg Curl,Machine
+MC08,Standing Calf Raise (Machine),Machine
+MC09,Seated Calf Raise,Machine
+MC10,Hip Abduction Machine,Machine
+MC11,Hip Adduction Machine,Machine
+MC12,Glute Kickback Machine,Machine
+MC13,Machine Chest Press,Machine
+MC14,Pec Deck (Machine Fly),Machine
+MC15,Reverse Pec Deck,Machine
+MC16,Machine Shoulder Press,Machine
+MC17,Machine Lateral Raise,Machine
+MC18,Lat Pulldown (Wide Grip),Machine
+MC19,Close-Grip V-Bar Pulldown,Machine
+MC20,Seated Machine Row,Machine
+MC21,Assisted Pull-Up Machine,Machine
+MC22,Assisted Dip Machine,Machine
+MC23,Machine Biceps Curl,Machine
+MC24,Seated Dip Machine,Machine
+MC25,Back Extension (45° Bench),Machine
+MC26,Ab Crunch Machine,Machine
+MC27,Rotary Torso Machine,Machine
+MC28,Pendulum Squat,Machine
+MC29,Belt Squat,Machine
+MC30,Smith Machine Shoulder Press,Machine
+MC31,Leg Press Calf Raise,Machine
+CB01,Seated Cable Row,Cable
+CB02,Cable Crossover (High to Low),Cable
+CB03,Low-to-High Cable Fly,Cable
+CB04,Triceps Pushdown (Straight Bar),Cable
+CB05,Triceps Rope Pushdown,Cable
+CB06,Overhead Cable Triceps Extension,Cable
+CB07,Cable Biceps Curl,Cable
+CB08,Face Pull,Cable
+CB09,Straight-Arm Pulldown,Cable
+CB10,Single-Arm Cable Lateral Raise,Cable
+CB11,Cable Woodchopper,Cable
+CB12,Pallof Press,Cable
+CB13,Kneeling Cable Crunch,Cable
+CB14,Cable Pull-Through,Cable
+CB15,Cable Glute Kickback,Cable
+CB16,Single-Arm Cable Row,Cable
+CB17,Cable Rear Delt Fly,Cable
+CB18,Rope Hammer Curl (Cable),Cable
+BW01,Push-Up,Bodyweight
+BW02,Knee Push-Up,Bodyweight
+BW03,Incline Push-Up,Bodyweight
+BW04,Decline Push-Up,Bodyweight
+BW05,Diamond Push-Up,Bodyweight
+BW06,Pike Push-Up,Bodyweight
+BW07,Pull-Up,Bodyweight
+BW08,Chin-Up,Bodyweight
+BW09,Inverted Row,Bodyweight
+BW10,Parallel Bar Dip,Bodyweight
+BW11,Bench Dip,Bodyweight
+BW12,Bodyweight Squat,Bodyweight
+BW13,Jump Squat,Bodyweight
+BW14,Forward Lunge,Bodyweight
+BW15,Lateral Lunge,Bodyweight
+BW16,Wall Sit,Bodyweight
+BW17,Glute Bridge,Bodyweight
+BW18,Single-Leg Glute Bridge,Bodyweight
+BW19,Pistol Squat,Bodyweight
+BW20,Nordic Hamstring Curl,Bodyweight
+BW21,Burpee,Bodyweight
+BW22,Mountain Climber,Bodyweight
+BW23,Jumping Jacks,Bodyweight
+BW24,High Knees,Bodyweight
+BW25,Bear Crawl,Bodyweight
+BW26,Wall Handstand Hold,Bodyweight
+BW27,Handstand Push-Up,Bodyweight
+BW28,Muscle-Up,Bodyweight
+BW29,L-Sit,Bodyweight
+BW30,Dead Hang,Bodyweight
+BW31,Hanging Knee Raise,Bodyweight
+BW32,Hanging Leg Raise,Bodyweight
+BW33,Superman,Bodyweight
+BW34,Bird Dog,Bodyweight
+BW35,Bodyweight Calf Raise,Bodyweight
+BW36,Box Jump,Bodyweight
+BW37,Donkey Kick,Bodyweight
+BW38,Fire Hydrant,Bodyweight
+BW39,Butt Kicks,Bodyweight
+BW40,Skater Jumps,Bodyweight
+BW41,Front Lever (Tuck),Bodyweight
+BW42,Frog Jump,Bodyweight
+BW43,Duck Walk,Bodyweight
+BW44,Wrestler's Bridge,Bodyweight
+IN06,Rope Climb,Bodyweight
+CO01,Plank,Core
+CO02,Side Plank,Core
+CO03,Crunch,Core
+CO04,Sit-Up,Core
+CO05,Bicycle Crunch,Core
+CO06,Reverse Crunch,Core
+CO07,Russian Twist,Core
+CO08,Lying Leg Raise,Core
+CO09,Flutter Kicks,Core
+CO10,Hollow Body Hold,Core
+CO11,V-Up,Core
+CO12,Ab Wheel Rollout,Core
+CO13,Plank Shoulder Taps,Core
+CO14,Heel Touches,Core
+CO15,Dead Bug,Core
+CO16,Dragon Flag,Core
+CO17,Windshield Wipers,Core
+CO18,Decline Sit-Up (Ab Bench),Core
+CO19,Captain's Chair Knee Raise,Core
+HB01,Band Pull-Apart,Home & band
+HB02,Resistance Band Row,Home & band
+HB03,Resistance Band Chest Press,Home & band
+HB04,Lateral Band Walk,Home & band
+HB05,Resistance Band Biceps Curl,Home & band
+HB06,Band Face Pull,Home & band
+HB07,Suspension Trainer Row,Home & band
+HB08,Banded Clamshell,Home & band
+HB09,Hand Gripper,Home & band
+CA01,Outdoor Running,Cardio
+CA02,Treadmill Running,Cardio
+CA03,Brisk Walking,Cardio
+CA04,Treadmill Incline Walk,Cardio
+CA05,Outdoor Cycling,Cardio
+CA06,Stationary Bike,Cardio
+CA07,Rowing Machine,Cardio
+CA08,Elliptical Trainer,Cardio
+CA09,Stair Climber Machine,Cardio
+CA10,Stair Climbing (Steps),Cardio
+CA11,Skipping (Jump Rope),Cardio
+CA12,Swimming,Cardio
+CA13,Spot Jogging,Cardio
+CA14,Battle Ropes,Cardio
+CA15,Sled Push,Cardio
+CA16,Shadow Boxing,Cardio
+CA17,Punching Bag,Cardio
+CA18,Recumbent Bike,Cardio
+CA19,Ski Erg,Cardio
+CA20,Medicine Ball Slam,Cardio
+CA21,Dance Fitness / Aerobics,Cardio
+CA22,Hiking / Trekking,Cardio
+MO01,Cat-Cow,Mobility
+MO02,Kneeling Hip Flexor Stretch,Mobility
+MO03,Pigeon Stretch,Mobility
+MO04,Seated Single-Leg Hamstring Stretch,Mobility
+MO05,Standing Quad Stretch,Mobility
+MO06,Doorway Chest Stretch,Mobility
+MO07,Cross-Body Shoulder Stretch,Mobility
+MO08,Overhead Triceps Stretch,Mobility
+MO09,Open Book Thoracic Rotation,Mobility
+MO10,World's Greatest Stretch,Mobility
+MO11,Leg Swings,Mobility
+MO12,Arm Circles,Mobility
+MO13,Hip Circles,Mobility
+MO14,Neck Side Stretch,Mobility
+MO15,Wall Calf Stretch,Mobility
+MO16,Foam Roll - Quadriceps,Mobility
+MO17,Foam Roll - Upper Back,Mobility
+MO18,Shoulder Pass-Through (Band/Stick),Mobility
+MO19,90/90 Hip Switch,Mobility
+MO20,Ankle Dorsiflexion Rocks,Mobility
+MO21,Wall Angels,Mobility
+MO22,Frog Stretch,Mobility
+MO23,Inchworm,Mobility
+YS00,Surya Namaskar (Full Round),Yoga - Surya Namaskar
+YS01,Pranamasana,Yoga - Surya Namaskar
+YS02,Hasta Uttanasana,Yoga - Surya Namaskar
+YS03,Hastapadasana,Yoga - Surya Namaskar
+YS04,Ashwa Sanchalanasana,Yoga - Surya Namaskar
+YS05,Dandasana - Stick Pose (High Plank),Yoga - Surya Namaskar
+YS06,Ashtanga Namaskara,Yoga - Surya Namaskar
+YS07,Bhujangasana,Yoga - Surya Namaskar
+YS08,Parvatasana,Yoga - Surya Namaskar
+YO01,Tadasana,Yoga
+YO02,Vrikshasana,Yoga
+YO03,Trikonasana,Yoga
+YO04,Virabhadrasana I,Yoga
+YO05,Virabhadrasana II,Yoga
+YO06,Utkatasana,Yoga
+YO07,Balasana,Yoga
+YO08,Setu Bandhasana,Yoga
+YO09,Naukasana,Yoga
+YO10,Dhanurasana,Yoga
+YO11,Shalabhasana,Yoga
+YO12,Paschimottanasana,Yoga
+YO13,Baddha Konasana,Yoga
+YO14,Malasana,Yoga
+YO15,Ardha Matsyendrasana,Yoga
+YO16,Ustrasana,Yoga
+YO17,Vajrasana,Yoga
+YO18,Pavanamuktasana,Yoga
+YO19,Chakrasana,Yoga
+YO20,Ardha Chakrasana,Yoga
+YO21,Sarvangasana,Yoga
+YO22,Halasana,Yoga
+YO23,Matsyasana,Yoga
+YO24,Gomukhasana,Yoga
+YO25,Katichakrasana,Yoga
+YO26,Vakrasana,Yoga
+IN01,Dand,Indian traditional
+IN02,Baithak,Indian traditional
+IN03,Gada 360 Swing,Indian traditional
+IN04,Mudgar Swing,Indian traditional
+IN05,Jori Swing,Indian traditional
+IN07,Pole Mallakhamb Practice,Indian traditional
+IN08,Rope Mallakhamb Practice,Indian traditional
+IN09,Wrestling Practice (Kushti),Indian traditional
+IN10,Kalaripayattu Training,Indian traditional
+IN11,Silambam Practice,Indian traditional
+SP01,Sprint (Track),Sports & athletics
+SP02,Shuttle Run,Sports & athletics
+SP03,Long Jump,Sports & athletics
+SP04,High Jump,Sports & athletics
+SP05,Shot Put,Sports & athletics
+SP06,Standing Broad Jump,Sports & athletics
+SP07,Cricket Session (Nets),Sports & athletics
+SP08,Badminton,Sports & athletics
+SP09,Football,Sports & athletics
+SP10,Kabaddi,Sports & athletics
+SP11,Volleyball,Sports & athletics
+SP12,Table Tennis,Sports & athletics
+SP13,Basketball,Sports & athletics
+SP14,Kho-Kho,Sports & athletics
+SP15,Field Hockey,Sports & athletics
+SP16,Yo-Yo Test,Sports & athletics
+BW45,Reverse Lunge,Bodyweight

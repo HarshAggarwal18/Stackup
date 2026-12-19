@@ -54,6 +54,13 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
                     HorizontalDivider(color = c.soft, thickness = 2.dp)
                     SegRow("Distance", listOf(DistanceUnit.KM, DistanceUnit.MI), settings.distanceUnit, { it.symbol }) { u -> onChange { it.copy(distanceUnit = u) } }
                 }
+                Group("Rest timer", c.coral) {
+                    SegRow("Default rest", listOf(60, 90, 120, 180), settings.defaultRestS, { io.github.harshaggarwal18.stackup.ui.common.Fmt.duration(it * 1000L) }) { v -> onChange { it.copy(defaultRestS = v) } }
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    SwitchRow("Vibrate when rest ends", settings.restVibrate, { v -> onChange { it.copy(restVibrate = v) } })
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    SwitchRow("Sound when rest ends", settings.restSound, { v -> onChange { it.copy(restSound = v) } }, "While the app is open. In the background, Android shows a notification if you allowed it; battery saver can delay it a little.")
+                }
                 Group("Look", c.gold) {
                     SegRow("Theme", ThemeMode.entries, settings.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { t -> onChange { it.copy(theme = t) } }
                     HorizontalDivider(color = c.soft, thickness = 2.dp)

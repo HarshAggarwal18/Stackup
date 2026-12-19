@@ -21,6 +21,9 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - Lint: `./gradlew lintDebug`
 - CI: `.github/workflows/android.yml` (lint, tests, APK artifact `StackUp-debug-<run>`).
 
+- Rebuild the exercise seed after editing `tools/catalog/catalog_v1.txt`: `python3 tools/catalog/build_catalog.py`
+  (bump VERSION in the script so installed apps re-seed).
+
 ## Invariants (break none of these)
 1. Room is the single source of truth; every user edit writes through immediately, in a transaction.
 2. Units: mass in mg, length in µm, distance in mm, time in ms, all `Long`. Keep the typed value + unit

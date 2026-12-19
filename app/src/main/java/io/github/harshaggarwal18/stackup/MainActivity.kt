@@ -27,4 +27,14 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        io.github.harshaggarwal18.stackup.data.timer.RestTimerController.foreground = true
+    }
+
+    override fun onStop() {
+        io.github.harshaggarwal18.stackup.data.timer.RestTimerController.foreground = false
+        super.onStop()
+    }
 }

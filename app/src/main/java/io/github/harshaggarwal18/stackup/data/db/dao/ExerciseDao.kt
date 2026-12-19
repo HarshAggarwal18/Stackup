@@ -35,6 +35,24 @@ abstract class ExerciseDao {
     @Insert abstract suspend fun insertFts(row: ExerciseFtsEntity)
 
     @Upsert abstract suspend fun upsertUser(state: ExerciseUserEntity)
+    @Query("SELECT * FROM exercise WHERE archived = 0") abstract fun observeActive(): Flow<List<ExerciseEntity>>
+    @Query("SELECT m.* FROM exercise_muscle m JOIN exercise e ON e.id = m.exercise_id WHERE e.archived = 0")
+    abstract fun observeActiveMuscles(): Flow<List<ExerciseMuscleEntity>>
+    @Query("SELECT * FROM exercise_user") abstract fun observeUserStates(): Flow<List<ExerciseUserEntity>>
+    @Query("SELECT * FROM exercise_user WHERE exercise_id = :id") abstract fun observeUserState(id: String): Flow<ExerciseUserEntity?>
+    @Query("SELECT exercise_id FROM exercise_fts WHERE exercise_fts MATCH :match") abstract suspend fun searchIds(match: String): List<String>
+    @Query("SELECT * FROM exercise WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<String>): List<ExerciseEntity>
+    @Query("SELECT * FROM exercise_muscle WHERE exercise_id IN (:ids)") abstract suspend fun musclesFor(ids: List<String>): List<ExerciseMuscleEntity>
+
+    /** Records use without touching favourite, note or rest. */
+    @Transaction
+    open suspend fun markUsed(ids: Collection<String>, at: Long) {
+        for (id in ids) {
+            val s = userState(id) ?: ExerciseUserEntity(exerciseId = id)
+            upsertUser(s.copy(lastUsedAt = at, useCount = s.useCount + 1))
+        }
+    }
+
     @Query("SELECT * FROM exercise_user WHERE exercise_id = :id") abstract suspend fun userState(id: String): ExerciseUserEntity?
 
     /**

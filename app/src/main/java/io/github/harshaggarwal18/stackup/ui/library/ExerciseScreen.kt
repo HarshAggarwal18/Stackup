@@ -1,0 +1,161 @@
+package io.github.harshaggarwal18.stackup.ui.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import io.github.harshaggarwal18.stackup.AppContainer
+import io.github.harshaggarwal18.stackup.data.db.entity.ExerciseEntity
+import io.github.harshaggarwal18.stackup.data.db.entity.ExerciseUserEntity
+import io.github.harshaggarwal18.stackup.data.db.entity.Muscle
+import io.github.harshaggarwal18.stackup.data.db.entity.MuscleRole
+import io.github.harshaggarwal18.stackup.data.db.entity.SessionEntity
+import io.github.harshaggarwal18.stackup.data.db.entity.SessionExerciseEntity
+import io.github.harshaggarwal18.stackup.data.db.entity.SessionSetEntity
+import io.github.harshaggarwal18.stackup.data.prefs.Settings
+import io.github.harshaggarwal18.stackup.ui.common.ExerciseThumb
+import io.github.harshaggarwal18.stackup.ui.common.Fmt
+import io.github.harshaggarwal18.stackup.ui.common.Labels
+import io.github.harshaggarwal18.stackup.ui.common.SectionLabel
+import io.github.harshaggarwal18.stackup.ui.common.TextDialog
+import io.github.harshaggarwal18.stackup.ui.common.TopBar
+import io.github.harshaggarwal18.stackup.ui.common.appViewModel
+import io.github.harshaggarwal18.stackup.ui.components.Muted
+import io.github.harshaggarwal18.stackup.ui.components.StackCard
+import io.github.harshaggarwal18.stackup.ui.components.StackIconButton
+import io.github.harshaggarwal18.stackup.ui.components.StackIcons
+import io.github.harshaggarwal18.stackup.ui.components.Tag
+import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class HistoryEntry(val session: SessionEntity, val se: SessionExerciseEntity, val sets: List<SessionSetEntity>)
+
+data class ExerciseUi(
+    val exercise: ExerciseEntity? = null,
+    val user: ExerciseUserEntity? = null,
+    val primary: List<Muscle> = emptyList(),
+    val secondary: List<Muscle> = emptyList(),
+    val aliases: List<String> = emptyList(),
+    val history: List<HistoryEntry> = emptyList(),
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ExerciseViewModel(private val c: AppContainer, private val id: String) : ViewModel() {
+    private val dao = c.database.sessionDao()
+    private val meta = flow {
+        val m = c.exercises.muscles(id)
+        emit(Triple(m.filter { it.role == MuscleRole.PRIMARY }.map { it.muscle }, m.filter { it.role == MuscleRole.SECONDARY }.map { it.muscle }, c.exercises.aliases(id)))
+    }
+    private val history = dao.observeExerciseHistory(id, 30).mapLatest { rows ->
+        val sessions = dao.sessionsByIds(rows.map { it.sessionId }.distinct()).associateBy { it.id }
+        val sets = dao.setsFor(rows.map { it.id }).groupBy { it.sessionExerciseId }
+        rows.mapNotNull { se -> sessions[se.sessionId]?.let { HistoryEntry(it, se, sets[se.id].orEmpty()) } }
+    }
+    val ui = combine(c.exercises.observe(id), c.exercises.observeUser(id), meta, history) { e, u, (p, s, a), h ->
+        ExerciseUi(e, u, p, s, a, h)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseUi())
+
+    fun toggleFavorite() = viewModelScope.launch { c.exercises.toggleFavorite(id) }
+    fun setNote(n: String) = viewModelScope.launch { c.exercises.setNote(id, n) }
+    fun setRest(s: Int?) = viewModelScope.launch { c.exercises.setRest(id, s) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSession: (String) -> Unit) {
+    val vm = appViewModel(key = "exercise-$id") { ExerciseViewModel(it, id) }
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val c = StackUpTheme.colors
+    val e = ui.exercise
+    var editNote by remember { mutableStateOf(false) }
+    var editRest by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        TopBar(e?.name ?: "", onBack) {
+            StackIconButton(StackIcons.Star, if (ui.user?.favorite == true) "Remove from favourites" else "Add to favourites", { vm.toggleFavorite() }, tint = if (ui.user?.favorite == true) c.gold else c.ink2)
+        }
+        if (e == null) return@Column
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExerciseThumb(e.imageKey, 168.dp, Modifier.weight(1f))
+                if (e.imageBKey != null) ExerciseThumb(e.imageBKey, 168.dp, Modifier.weight(1f))
+            }
+            if (e.imageBKey != null) Muted("Start and finish positions", Modifier.padding(top = 6.dp))
+            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tag(Labels.group(if (e.isCustom) "custom" else e.groupKey))
+                Tag(Labels.equipment(e.equipment))
+                Tag(Labels.tracking(e.tracking))
+            }
+            if (e.caution != null) {
+                Row(Modifier.padding(top = 12.dp).fillMaxWidth().background(c.goldL, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(StackIcons.Alert, null, Modifier.size(20.dp), tint = c.onBright)
+                    Text(e.caution, Modifier.padding(start = 10.dp), style = StackUpTheme.type.bodyStrong, color = c.onBright)
+                }
+            }
+            if (ui.primary.isNotEmpty()) {
+                SectionLabel("Muscles")
+                Text("Main: " + ui.primary.joinToString(", ", transform = Labels::muscle), style = StackUpTheme.type.body, color = c.ink)
+                if (ui.secondary.isNotEmpty()) Text("Also works: " + ui.secondary.joinToString(", ", transform = Labels::muscle), style = StackUpTheme.type.body, color = c.ink2)
+            }
+            Labels.loadNote(e.loadConvention, e.implements).takeIf { it.isNotEmpty() }?.let { Muted(it, Modifier.padding(top = 8.dp)) }
+            if (ui.aliases.isNotEmpty()) Muted("Also called: " + ui.aliases.joinToString(", "), Modifier.padding(top = 6.dp))
+
+            SectionLabel("Your note")
+            StackCard(Modifier.fillMaxWidth(), onClick = { editNote = true }, onClickLabel = "Edit note") {
+                Text(ui.user?.note ?: "Seat height, grip, cues… shows every time you do this exercise.", Modifier.padding(14.dp), style = StackUpTheme.type.body, color = if (ui.user?.note == null) c.ink2 else c.ink)
+            }
+            SectionLabel("Rest")
+            val rest = ui.user?.restS ?: e.defaultRestS ?: settings.defaultRestS
+            StackCard(Modifier.fillMaxWidth(), onClick = { editRest = true }, onClickLabel = "Change rest time") {
+                Text(if (rest <= 0) "No automatic rest timer" else "${Fmt.duration(rest * 1000L)} after each set" + if (ui.user?.restS != null) " (your setting)" else "", Modifier.padding(14.dp), style = StackUpTheme.type.body, color = c.ink)
+            }
+            SectionLabel("History")
+            if (ui.history.isEmpty()) Muted("No finished workouts with this exercise yet.")
+            ui.history.forEach { h ->
+                StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = { onOpenSession(h.session.id) }, onClickLabel = "Open workout") {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(Fmt.day(h.session.localDate) + " · " + h.session.name, style = StackUpTheme.type.bodyStrong, color = c.ink)
+                        val done = h.sets.filter { it.completed }
+                        Text(
+                            if (done.isEmpty()) "No completed sets" else done.joinToString("   ") { Fmt.setSummary(it, h.se.trackingSnapshot, settings.massUnit, Fmt.distanceUnitFor(h.se.trackingSnapshot, settings.distanceUnit)) },
+                            style = StackUpTheme.type.small, color = c.ink2,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (editNote) TextDialog("Exercise note", ui.user?.note ?: "", { vm.setNote(it); editNote = false }, { editNote = false }, hint = "e.g. Seat on 4, narrow grip", multiline = true)
+    if (editRest) TextDialog(
+        "Rest after each set", (ui.user?.restS ?: e?.defaultRestS ?: settings.defaultRestS).toString(),
+        { vm.setRest(it.trim().toIntOrNull()?.coerceIn(0, 900)); editRest = false }, { editRest = false },
+        keyboard = KeyboardType.Number, note = "Seconds. 0 turns the automatic timer off for this exercise.",
+    )
+}

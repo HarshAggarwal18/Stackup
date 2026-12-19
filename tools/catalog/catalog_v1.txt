@@ -1,0 +1,310 @@
+# StackUp exercise catalog v1 — source of truth for app/src/main/assets/catalog/exercises.json
+# id|track+load[+implements]|equipment(- = group default)|primary|secondary|rest_s(blank = default)|aliases (;)|caution
+# track: W weight+reps, B bodyweight reps, A assisted reps, D duration, C distance+duration, X distance, R reps only
+# load: T total, P per dumbbell/bell (+ 2 when both hands work at once), BP bodyweight plus, AS assisted, N none
+# muscles: CH chest, SH shoulders, BI biceps, TR triceps, FA forearms, LA lats/upper back, TN traps/neck, LB lower back,
+#          AB abs, OB obliques, GL glutes, QU quadriceps, HA hamstrings, CA calves, AD hip adductors
+BB01|WT|-|QU GL|HA AD LB|150|Back squat; Squat|
+BB02|WT|-|QU|GL AB LB|150||
+BB03|WT|-|CH|SH TR|150|Bench press; Flat bench|
+BB04|WT|-|CH SH|TR|150|Incline bench|
+BB05|WT|-|CH|TR SH|150|Decline bench|
+BB06|WT|-|TR CH|SH|120|CGBP|
+BB07|WT|-|HA GL LB|QU LA TN FA|180|Deadlift; Conventional deadlift|
+BB08|WT|-|GL QU AD|HA LB TN FA|180||
+BB09|WT|-|HA GL|LB FA|120|RDL; Stiff-leg deadlift|
+BB10|WT|-|SH|TR TN AB|150|OHP; Military press; Shoulder press|
+BB11|WT|-|LA|TN BI LB SH|120|Barbell row|
+BB12|WT|-|LA|TN BI LB SH|120||
+BB13|WT|-|GL|HA QU|120|Hip thrust|
+BB14|WT|-|QU GL|HA AD CA|120||
+BB15|WT|-|TN|FA|90||
+BB16|WT|-|BI|FA|90|Biceps curl|
+BB17|WT|-|BI|FA|90||
+BB18|WT|-|TR||90|Lying triceps extension; Skull crusher|
+BB19|WT|-|HA LB|GL|120||Advanced. Start light.
+BB20|WT|-|SH TN|BI|90||Advanced. Start light.
+BB21|WT|-|GL HA QU|TN SH LB CA|180||
+BB22|WT|-|GL QU SH|HA TN TR LB|180||
+BB23|WT|-|GL HA QU|SH TN LB|180||
+BB24|WT|-|SH|TR QU GL|150||
+BB25|WT|-|LA|TN BI LB|120||
+BB26|WT|-|SH CH|TR AB|90||
+BB27|WT|-|LB GL TN|HA LA FA|150||
+BB28|WT|-|QU GL HA|LB TN FA|150|Hex bar deadlift|
+BB29|WT|-|FA BI||90||
+BB30|WT|-|FA||60||
+BB31|WT|-|QU GL SH|AB LB TN|150||Advanced. Start light.
+BB32|WT|-|QU GL|HA LB|150||
+BB33|WT|-|BI|FA|90|Preacher curl|
+DB01|WP2|-|CH|SH TR|120|DB bench|
+DB02|WP2|-|CH SH|TR|120|Incline DB press|
+DB03|WP2|-|CH|SH|90|Chest fly|
+DB04|WP2|-|CH|SH|90||
+DB05|WT|-|CH LA|TR|90||
+DB06|WP2|-|SH|TR|120|DB shoulder press|
+DB07|WP2|-|SH|TR|90||
+DB08|WP2|-|SH|TN|60|Side raise; Lateral raise|
+DB09|WP2|-|SH|CH|60||
+DB10|WP2|-|SH|TN LA|60|Rear delt fly; Reverse fly|
+DB11|WP2|-|TN|FA|90||
+DB12|WP1|-|LA|TN BI SH|90|Single-arm row|
+DB13|WP2|-|LA TN|BI SH|90||
+DB14|WP2|-|LA AB|SH TR CH BI|90||
+DB15|WP2|-|BI|FA|60|DB curl|
+DB16|WP2|-|BI FA||60||
+DB17|WP2|-|BI|FA|60||
+DB18|WP1|-|BI||60||
+DB20|WT|-|TR||60|DB overhead extension|
+DB21|WP1|-|TR||60||
+DB22|WT|-|QU GL|AB AD|120||
+DB23|WP2|-|HA GL|LB FA|120|DB RDL|
+DB24|WP2|-|QU GL|HA AD|120|Split squat|
+DB25|WP2|-|QU GL|HA AD CA|120|Walking lunge|
+DB26|WP2|-|QU GL|HA CA|90||
+DB27|DP2|-|FA TN|AB GL|90|Farmer's walk|
+DB28|DP1|-|OB FA|TN AB|90||
+DB29|WP2|-|QU SH GL|TR AB|120||
+DB30|WP1|-|OB|AB|60||
+DB31|WP2|-|CA||60||
+DB32|WP2|-|FA||60||
+DB33|WP2|-|CH TR|SH|90||
+DB34|WP1|-|HA GL|LB AB|90|SL RDL|
+DB35|WP2|-|SH TN|BI|90||
+DB36|WP2|-|TR||60||
+DB37|WT|-|QU GL AD|HA|90|Plie squat|
+KB01|WT|-|GL HA|LB SH AB FA|90|KB swing|
+KB02|WT|-|SH AB|GL OB TR QU|120|TGU|
+KB03|WT|-|SH|GL HA TR AB|90||
+KB04|WT|-|GL HA|QU LB FA|90||
+KB05|WP2|-|QU GL|AB LB|120||
+KB06|WT|-|GL HA SH|LB TN AB|90||
+MC01|WT|-|QU GL|HA AD|120||
+MC02|WT|-|QU|GL AD|120||
+MC03|WT|-|QU GL|HA|120||
+MC04|WT|-|CH SH|TR|120|Smith incline bench|
+MC05|WT|-|QU||60||
+MC06|WT|-|HA|CA|60|Leg curl|
+MC07|WT|-|HA|CA|60||
+MC08|WT|-|CA||60|Calf raise machine|
+MC09|WT|-|CA||60||
+MC10|WT|-|GL||60|Abductor machine|
+MC11|WT|-|AD||60|Adductor machine|
+MC12|WT|-|GL|HA|60||
+MC13|WT|-|CH|SH TR|90||
+MC14|WT|-|CH|SH|60|Pec fly machine; Butterfly|
+MC15|WT|-|SH|TN|60||
+MC16|WT|-|SH|TR|90||
+MC17|WT|-|SH||60||
+MC18|WT|-|LA|BI SH TN|90|Lat pulldown|
+MC19|WT|-|LA|BI TN|90||
+MC20|WT|-|LA TN|BI SH|90||
+MC21|AAS|-|LA|BI SH|90||
+MC22|AAS|-|TR CH|SH|90||
+MC23|WT|-|BI||60||
+MC24|WT|-|TR|CH SH|60||
+MC25|BBP|-|LB GL|HA|90||
+MC26|WT|-|AB||60||
+MC27|WT|-|OB|AB|60||
+MC28|WT|-|QU|GL|120||
+MC29|WT|-|QU GL|AD HA|120||
+MC30|WT|-|SH|TR|90||
+MC31|WT|-|CA||60||
+CB01|WT|-|LA TN|BI SH|90|Cable row|
+CB02|WT|-|CH|SH|60|Cable fly|
+CB03|WT|-|CH|SH|60||
+CB04|WT|-|TR||60|Triceps pushdown|
+CB05|WT|-|TR||60||
+CB06|WT|-|TR||60||
+CB07|WT|-|BI|FA|60||
+CB08|WT|-|SH TN||60||
+CB09|WT|-|LA|TR|60||
+CB10|WT|-|SH||60||
+CB11|WT|-|OB|AB SH|60|Wood chop|
+CB12|WT|-|AB OB||60||
+CB13|WT|-|AB|OB|60|Cable crunch|
+CB14|WT|-|GL HA|LB|90||
+CB15|WT|-|GL|HA|60||
+CB16|WT|-|LA|BI TN|60||
+CB17|WT|-|SH|TN|60||
+CB18|WT|-|BI FA||60||
+BW01|BBP|-|CH|SH TR AB|90|Pushup; Press-up|
+BW02|BBP|-|CH|SH TR|60||
+BW03|BBP|-|CH|SH TR|60||
+BW04|BBP|-|CH SH|TR|60||
+BW05|BBP|-|TR CH|SH|60||
+BW06|BBP|-|SH|TR|60||
+BW07|BBP|pull_up_bar|LA|BI SH TN FA|120|Pullup; Beam|
+BW08|BBP|pull_up_bar|LA BI|FA|120|Chinup|
+BW09|BBP|-|LA TN|BI SH|90|Australian pull-up|
+BW10|BBP|-|TR CH|SH|120|Dips|
+BW11|BBP|-|TR|CH SH|60|Chair dip|
+BW12|BBP|-|QU GL|HA|60|Air squat|
+BW13|BBP|-|QU GL|CA HA|60||
+BW14|BBP|-|QU GL|HA AD|60|Lunge|
+BW15|BBP|-|QU AD GL|HA|60|Side lunge|
+BW16|DBP|-|QU|GL|60||
+BW17|BBP|-|GL|HA|60|Hip raise|
+BW18|BBP|-|GL|HA|60||
+BW19|BBP|-|QU GL|HA AB|90||
+BW20|BBP|-|HA||120||
+BW21|BBP|-|QU CH|SH TR GL AB|60||
+BW22|BBP|-|AB|SH QU|45||
+BW23|BN|-|CA|SH GL|45|Star jumps|nc
+BW24|BN|-|QU|CA AB|45||nc
+BW25|DBP|-|SH AB|QU|60||
+BW26|DBP|-|SH|TR AB|90||Advanced. Start light.
+BW27|BBP|-|SH TR|TN|120||Advanced. Start light.
+BW28|BBP|pull_up_bar|LA TR|CH BI SH|120||
+BW29|DBP|-|AB|TR QU|60||
+BW30|DBP|pull_up_bar|FA|LA|60||
+BW31|BBP|pull_up_bar|AB||60||
+BW32|BBP|pull_up_bar|AB|OB|60||
+BW33|BBP|-|LB|GL|45||
+BW34|BN|-|LB AB|GL|45||
+BW35|BBP|-|CA||45|Calf raise|
+BW36|BBP|other|QU GL|CA|90||
+BW37|BBP|-|GL|HA|45||
+BW38|BBP|-|GL||45||
+BW39|BN|-|HA|CA|45||nc
+BW40|BBP|-|GL QU|AD CA|60||
+BW41|DBP|pull_up_bar|LA AB||90||Advanced. Start light.
+BW42|BBP|-|QU GL|CA|60|Mendak chaal|Go easy on the knees.
+BW43|DBP|-|QU GL||60|Batak chaal|Go easy on the knees.
+BW44|DN|-|TN|LB|60||Go easy on the neck.
+BW45|BBP|-|QU GL|HA AD|60|Back lunge|
+IN06|BBP|other|LA BI FA|AB|120|Rassa chadhna|Use a thick mat below.
+CO01|DBP|-|AB|SH OB|45||
+CO02|DBP|-|OB|AB SH|45||
+CO03|BBP|-|AB||45||
+CO04|BBP|-|AB||45|Situp|
+CO05|BN|-|OB AB||45||
+CO06|BN|-|AB||45||
+CO07|BBP|-|OB|AB|45||
+CO08|BN|-|AB||45||
+CO09|BN|-|AB||45||
+CO10|DBP|-|AB||45||
+CO11|BBP|-|AB||45|V-sit|
+CO12|BN|other|AB|LA SH|60|Ab roller|
+CO13|BN|-|AB|SH OB|45||
+CO14|BN|-|OB|AB|45||
+CO15|BN|-|AB||45||
+CO16|BN|-|AB|LA|90||Advanced. Start light.
+CO17|BN|pull_up_bar|OB|AB|60||
+CO18|BBP|machine|AB||45||
+CO19|BBP|machine|AB||60|Roman chair knee raise|
+HB01|RN|-|SH TN||45||
+HB02|RN|-|LA|BI TN|45||
+HB03|RN|-|CH|TR SH|45||
+HB04|RN|-|GL|AD|45|Monster walk|
+HB05|RN|-|BI||45||
+HB06|RN|-|SH TN||45||
+HB07|BN|other|LA TN|BI|60||
+HB08|RN|-|GL||45|Clamshell|
+HB09|RN|other|FA||45||
+CA01|CN|none||||Running; Jogging; Run|
+CA02|CN|cardio_machine||||Treadmill|
+CA03|CN|none||||Walking; Walk|
+CA04|CN|cardio_machine||||Incline walk|
+CA05|CN|other||||Cycling; Bike ride|
+CA06|CN|cardio_machine||||Exercise bike; Spin bike|
+CA07|CN|cardio_machine||||Rower; Erg|
+CA08|CN|cardio_machine|||||
+CA09|DN|cardio_machine||||Stair master; Stepmill|
+CA10|DN|none|||||
+CA11|DN|other||||Jump rope; Rassi kood|
+CA12|CN|none|||||
+CA13|DN|none|||||
+CA14|DN|other|||||
+CA15|CN|other|||||
+CA16|DN|none|||||
+CA17|DN|other||||Boxing; Heavy bag|
+CA18|CN|cardio_machine|||||
+CA19|CN|cardio_machine|||||
+CA20|WT|other|AB SH LA||||nc
+CA21|DN|none||||Zumba; Aerobics|
+CA22|CN|none||||Trekking; Hiking|
+MO01|RN|-|||||
+MO02|DN|-|||||
+MO03|DN|-|||||
+MO04|DN|-|||||
+MO05|DN|-|||||
+MO06|DN|-|||||
+MO07|DN|-|||||
+MO08|DN|-|||||
+MO09|RN|-|||||
+MO10|RN|-|||||
+MO11|RN|-|||||
+MO12|RN|-|||||
+MO13|RN|-|||||
+MO14|DN|-|||||
+MO15|DN|-|||||
+MO16|DN|other|||||
+MO17|DN|other|||||
+MO18|RN|other|||||
+MO19|RN|-|||||
+MO20|RN|-|||||
+MO21|RN|-|||||
+MO22|DN|-|||||
+MO23|RN|-|||||
+YS00|RN|-|||0|Sun salutation; Suryanamaskar|
+YS01|DN|-|||0||
+YS02|DN|-|||0||
+YS03|DN|-|||0|Padahastasana; Standing forward bend|
+YS04|DN|-|||0|Low lunge pose|
+YS05|DN|-|||0|Phalakasana; High plank|
+YS06|DN|-|||0|Eight-limbed salute|
+YS07|DN|-|||0|Cobra pose|
+YS08|DN|-|||0|Downward-facing dog; Adho Mukha Svanasana|
+YO01|DN|-|||0|Palm tree pose; Mountain pose|
+YO02|DN|-|||0|Tree pose|
+YO03|DN|-|||0|Triangle pose|
+YO04|DN|-|||0|Warrior I|
+YO05|DN|-|||0|Warrior II|
+YO06|DN|-|||0|Chair pose|
+YO07|DN|-|||0|Child's pose; Shashankasana|
+YO08|DN|-|||0|Bridge pose|
+YO09|DN|-|||0|Boat pose; Navasana|
+YO10|DN|-|||0|Bow pose|
+YO11|DN|-|||0|Locust pose|
+YO12|DN|-|||0|Seated forward bend; Sit and reach|
+YO13|DN|-|||0|Butterfly; Titli asana; Bound angle|
+YO14|DN|-|||0|Garland pose; Deep squat|
+YO15|DN|-|||0|Half spinal twist|
+YO16|DN|-|||0|Camel pose|Advanced. Start light.
+YO17|DN|-|||0|Thunderbolt pose|
+YO18|DN|-|||0|Wind-relieving pose|
+YO19|DN|-|||0|Wheel pose; Urdhva Dhanurasana|Advanced. Start light.
+YO20|DN|-|||0|Half wheel; Standing backbend|
+YO21|DN|-|||0|Shoulder stand|Go easy on the neck.
+YO22|DN|-|||0|Plough pose|Go easy on the neck.
+YO23|DN|-|||0|Fish pose|
+YO24|DN|-|||0|Cow face pose|
+YO25|DN|-|||0|Standing waist rotation|
+YO26|DN|-|||0|Simple seated twist|
+IN01|BBP|none|CH SH TR|AB LB|60|Hindu push-up; Indian push-up; Dands|
+IN02|BBP|none|QU GL|CA|60|Hindu squat; Indian squat; Bethak; Baithak|
+IN03|WT|traditional|SH OB|LA FA AB|90|Indian mace; Steel mace; Gada|
+IN04|WT|traditional|SH LA|FA AB TR|90|Mugdar; Mugdal; Indian club|
+IN05|WP2|traditional|SH LA|FA TR|90|Jodi; Indian clubs pair|
+IN07|DN|traditional|||0|Mallakhamba; Malkhamb|
+IN08|DN|traditional|||0|Mallakhamba; Malkhamb|
+IN09|DN|none|||0|Pehlwani; Dangal; Kushti|
+IN10|DN|none|||0|Kalari|
+IN11|DN|traditional|||0|Stick spinning|
+SP01|CN|none|||0|Sprint|
+SP02|CN|none|||0||
+SP03|XN|none|||0|Ditch jump|
+SP04|XN|none|||0||
+SP05|XN|other|||0||
+SP06|XN|none|||0|Standing long jump|
+SP07|DN|other|||0|Cricket; Nets|
+SP08|DN|other|||0||
+SP09|DN|other|||0|Soccer|
+SP10|DN|none|||0||
+SP11|DN|other|||0||
+SP12|DN|other|||0|Ping pong|
+SP13|DN|other|||0||
+SP14|DN|none|||0|Kho kho|
+SP15|DN|other|||0|Hockey|
+SP16|CN|none|||0|Yo-yo intermittent recovery|

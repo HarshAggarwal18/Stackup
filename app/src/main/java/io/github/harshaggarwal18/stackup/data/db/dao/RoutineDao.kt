@@ -9,6 +9,11 @@ import io.github.harshaggarwal18.stackup.data.db.entity.RoutineExerciseEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.RoutineSetEntity
 import kotlinx.coroutines.flow.Flow
 
+data class RoutineExerciseName(
+    @androidx.room.ColumnInfo(name = "routine_id") val routineId: String,
+    val name: String,
+)
+
 @Dao
 abstract class RoutineDao {
     @Upsert abstract suspend fun upsertRoutine(routine: RoutineEntity)
@@ -16,6 +21,17 @@ abstract class RoutineDao {
     @Upsert abstract suspend fun upsertSets(rows: List<RoutineSetEntity>)
     @Query("SELECT * FROM routine WHERE archived = 0 ORDER BY position") abstract fun observeAll(): Flow<List<RoutineEntity>>
     @Query("SELECT * FROM routine WHERE id = :id") abstract suspend fun byId(id: String): RoutineEntity?
+    @Query(
+        """SELECT re.routine_id AS routine_id, e.name AS name FROM routine_exercise re
+           JOIN exercise e ON e.id = re.exercise_id ORDER BY re.routine_id, re.position""",
+    )
+    abstract fun observeExerciseNames(): Flow<List<RoutineExerciseName>>
+    @Query("UPDATE routine SET position = :position WHERE id = :id") abstract suspend fun setPosition(id: String, position: Int)
+    @Query("UPDATE routine SET archived = 1, updated_at = :now WHERE id = :id") abstract suspend fun archive(id: String, now: Long)
+
+    @Transaction
+    open suspend fun reorder(ids: List<String>) { ids.forEachIndexed { i, id -> setPosition(id, i) } }
+
     @Query("SELECT * FROM routine_exercise WHERE routine_id = :routineId ORDER BY position")
     abstract suspend fun exercises(routineId: String): List<RoutineExerciseEntity>
     @Query(
