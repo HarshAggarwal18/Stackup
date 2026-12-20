@@ -41,15 +41,15 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
       - name: Load the stable signing key
         env:
-          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B642 || secrets.DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -z "$DEBUG_KEYSTORE_B64" ]; then
-            echo "::error::Secret DEBUG_KEYSTORE_B64 is missing. Add it under Settings > Secrets and variables > Actions."; exit 1
+            echo "::error::Secret DEBUG_KEYSTORE_B642 (or DEBUG_KEYSTORE_B64) is missing. Add it under Settings > Secrets and variables > Actions."; exit 1
           fi
           mkdir -p ~/.android
           if ! printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
              || ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "::error::Secret DEBUG_KEYSTORE_B64 is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt (several thousand characters)."
+            echo "::error::The signing-key secret is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt (several thousand characters)."
             exit 1
           fi
       - name: Test and build

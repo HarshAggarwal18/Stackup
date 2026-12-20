@@ -16,7 +16,7 @@ Test builds of every change:
 2. Under **Artifacts**, download `StackUp-<number>` (a zip), open it, and tap the `.apk` inside.
    `StackUp-debug-<number>` is the larger test build of the same code.
 3. Allow installs from your browser or file manager when Android asks.
-Signing: builds are signed with one fixed key only once the repository secret `DEBUG_KEYSTORE_B64` is set
+Signing: builds are signed with one fixed key only once the repository secret `DEBUG_KEYSTORE_B642` is set
 (Settings → Secrets and variables → Actions). Until then each build gets a new throwaway key, so Android refuses to
 install it over the previous one: you would have to uninstall first, which deletes the app's data.
 
