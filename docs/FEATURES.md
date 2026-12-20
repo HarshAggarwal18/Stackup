@@ -60,7 +60,7 @@ The same list is in the app: Settings → Help → All features & how to use the
 | Plate calculator | Progress → Plates: enter a target, choose your bar and the plates you have, see each side. |
 | Body weight and sizes | Progress → Body: add weight, waist, chest, arms and more, in cm or inches. |
 | Progress photos | Progress → Photos: take or pick a photo, then Compare two side by side. Photos stay in the app. |
-| Steps | Progress → Steps: connect Health Connect once, then see 7 days, 30 days or 12 weeks. |
+| Steps | Progress → Steps: connect Health Connect once, then see 7 days, 30 days or 12 weeks, and which apps the steps come from. |
 
 ## Your data
 
@@ -79,4 +79,5 @@ The same list is in the app: Settings → Help → All features & how to use the
 | Theme | Settings → Look: light, dark or follow the phone. |
 | App icon | Settings → Look → App icon: four characters, with or without the background. |
 | Coach pictures | Settings → Look → turn the characters off if you prefer a plainer look. |
+| Less motion | Turn on Android's Remove animations (Settings → Accessibility) and StackUp stops all screen movement. |
 | Tips | Settings → Help → Show tips again brings back the coach's one-time tips. |

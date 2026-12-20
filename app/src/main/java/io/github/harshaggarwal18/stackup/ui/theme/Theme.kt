@@ -17,6 +17,9 @@ object StackUpTheme {
         @Composable @ReadOnlyComposable get() = LocalStackUpColors.current
     val type: StackUpType
         @Composable @ReadOnlyComposable get() = LocalStackUpType.current
+    /** True when Android's "Remove animations" is on. */
+    val reducedMotion: Boolean
+        @Composable @ReadOnlyComposable get() = LocalReducedMotion.current
 }
 
 private fun scheme(c: StackUpColors): ColorScheme {
@@ -45,7 +48,8 @@ fun StackUpTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> 
     }
     val colors = if (dark) DarkColors else LightColors
     val type = StackUpType()
-    CompositionLocalProvider(LocalStackUpColors provides colors, LocalStackUpType provides type) {
+    val reduced = rememberReducedMotion()
+    CompositionLocalProvider(LocalStackUpColors provides colors, LocalStackUpType provides type, LocalReducedMotion provides reduced) {
         MaterialTheme(colorScheme = scheme(colors), typography = materialTypography(type), content = content)
     }
 }

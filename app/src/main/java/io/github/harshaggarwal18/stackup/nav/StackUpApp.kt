@@ -1,5 +1,10 @@
 package io.github.harshaggarwal18.stackup.nav
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,7 +85,15 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
     val openFeatures = { nav.navigate(FeaturesRoute) { launchSingleTop = true } }
     Column(Modifier.fillMaxSize().background(StackUpTheme.colors.bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            NavHost(nav, startDestination = start) {
+            val reduced = StackUpTheme.reducedMotion
+            NavHost(
+                nav, startDestination = start,
+                // Short fades instead of the 0.7 s default; none at all when Android's "Remove animations" is on.
+                enterTransition = { if (reduced) EnterTransition.None else fadeIn(tween(180)) },
+                exitTransition = { if (reduced) ExitTransition.None else fadeOut(tween(120)) },
+                popEnterTransition = { if (reduced) EnterTransition.None else fadeIn(tween(180)) },
+                popExitTransition = { if (reduced) ExitTransition.None else fadeOut(tween(120)) },
+            ) {
                 composable<SetupRoute> { e ->
                     val firstRun = !e.toRoute<SetupRoute>().starter
                     SetupScreen(settings, starterOnly = !firstRun) { exit ->

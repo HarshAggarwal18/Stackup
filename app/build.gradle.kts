@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.harshaggarwal18.stackup"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -1,5 +1,10 @@
 package io.github.harshaggarwal18.stackup.ui.steps
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.harshaggarwal18.stackup.data.health.StepApps
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.produceState
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -80,6 +85,7 @@ fun StepsScreen(onBack: () -> Unit) {
     val days = history.filter { it.localDate >= today.minusDays(29).toString() }
     var range by remember { mutableStateOf(StepRange.WEEK) }
     val lastFetch by repo.lastFetch.collectAsStateWithLifecycle(null)
+    val sources by repo.sources.collectAsStateWithLifecycle(null)
     val byDate = days.associateBy { it.localDate }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar("Steps", onBack)
@@ -139,6 +145,7 @@ fun StepsScreen(onBack: () -> Unit) {
                             StatBlock(month.maxOfOrNull { it.steps }?.let(::stepsText) ?: "—", "best day", Modifier.weight(1f))
                         }
                         Muted("Days without data show a dash, not zero. Totals are Health Connect's own daily totals, which already remove overlap between apps and devices.")
+                        SourcesLine(sources)
                         lastFetch?.let { Muted("Last updated " + Fmt.clock(it, ZoneId.systemDefault().id) + " on " + Fmt.day(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toString())) }
                         StackButton(if (busy) "Refreshing…" else "Refresh", { refresh() }, Modifier.fillMaxWidth(), enabled = !busy && state == StepsState.Ready)
                     }
@@ -159,6 +166,26 @@ fun StepsScreen(onBack: () -> Unit) {
             StackButton("Open Health Connect", {
                 try { context.startActivity(HealthConnectSteps.settingsIntent()) } catch (e: ActivityNotFoundException) { status = "Health Connect is not installed." }
             }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+        }
+    }
+}
+
+/** Which apps the totals came from, as Health Connect reported them at the last refresh. */
+@Composable
+private fun SourcesLine(packages: List<String>?) {
+    val c = StackUpTheme.colors
+    val context = LocalContext.current
+    val list = packages ?: return
+    val names by produceState(list.map { it }, list) {
+        value = withContext(Dispatchers.IO) { list.map { StepApps.label(context.applicationContext, it) }.distinct() }
+    }
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("WHERE THESE STEPS COME FROM", style = StackUpTheme.type.label, color = c.ink2)
+        if (names.isEmpty()) {
+            Text("No app has shared steps with Health Connect in the last 30 days.", style = StackUpTheme.type.bodyStrong, color = c.ink)
+        } else {
+            Text(names.joinToString(", "), style = StackUpTheme.type.bodyStrong, color = c.ink)
+            Muted("If two apps count the same walk, Health Connect counts it once, using the app order in its own settings.")
         }
     }
 }

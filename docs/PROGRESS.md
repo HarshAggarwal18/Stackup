@@ -102,3 +102,18 @@ Not verified (needs a phone): launcher icon switching on Samsung One UI (launche
 home-screen shortcut), plus the 1.0.0 list.
 Next
 - Owner: install 1.2.0, try one full workout from a starter routine; report anything confusing.
+
+## 2026-12-20 — 1.2.1 (step sources, reduced motion)
+Done
+- Steps: `StepsSource.dailySteps` returns `DailySteps(totals, origins)`; origins are Health Connect's
+  `AggregationResult.dataOrigins`. The last good refresh stores them in app_meta `step_sources` (no schema change);
+  the Steps screen shows app names (`StepApps.label`: PackageManager label, then a known-name map, else the package).
+  Manifest `<queries>` adds Samsung Health and the Health Connect rationale intent so names can be resolved.
+- Motion: Compose already scales its animations by Android's animator duration scale (checked in
+  ui-android 1.13.1, `WindowRecomposer`). Added `LocalReducedMotion` (ContentObserver on that setting) and use it to
+  drop navigation transitions and the button press movement; default navigation fades shortened to 180/120 ms.
+- Version 1.2.1 (code 6).
+Verified
+- `./gradlew lintDebug testDebugUnitTest assembleRelease` → 93 tests, 0 failures; lint clean.
+- Screenshot of the Steps screen with two sources.
+Not verified (needs a phone): real source names from Samsung Health; the motion setting on a device.

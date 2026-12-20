@@ -89,7 +89,15 @@ class MoreScreensScreenshotTest {
     @Test fun summary() = shot("c_summary", "New records") { SummaryScreen(lastId, Settings(), {}) }
     @Test fun plates() = shot("c_plates", "Target") { PlateScreen(Settings(), {}, {}) }
     @Test fun body() = shot("d_body", "Latest") { BodyScreen(Settings(), {}) }
-    @Test fun steps() = shot("d_steps", "Steps") { StepsScreen({}) }
+    @Test fun steps() {
+        val c = (ApplicationProvider.getApplicationContext<Context>() as StackUpApp).container
+        runBlocking {
+            val today = c.steps.today()
+            c.database.bodyDao().upsertSteps((0..9).map { io.github.harshaggarwal18.stackup.data.db.entity.StepDayEntity(today.minusDays(it.toLong()).toString(), 5200L + it * 610, 0, complete = it > 0) })
+            c.database.metaDao().put(io.github.harshaggarwal18.stackup.data.db.entity.AppMetaEntity("step_sources", "com.google.android.apps.fitness,com.sec.android.app.shealth"))
+        }
+        shot("d_steps", "WHERE THESE STEPS") { StepsScreen({}) }
+    }
     @Test fun plan() = shot("d_plan", "template") { PlanImportScreen(Settings(), {}, {}) }
     @Test fun backup() = shot("d_backup", "Back up") { BackupScreen(Settings(), {}, {}) }
 }

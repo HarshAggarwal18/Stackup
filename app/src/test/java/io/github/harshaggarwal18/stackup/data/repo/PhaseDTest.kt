@@ -20,6 +20,8 @@ import io.github.harshaggarwal18.stackup.data.db.entity.Tracking
 import io.github.harshaggarwal18.stackup.data.health.StepsAvailability
 import io.github.harshaggarwal18.stackup.data.health.StepsRepository
 import io.github.harshaggarwal18.stackup.data.health.StepsSource
+import io.github.harshaggarwal18.stackup.data.health.DailySteps
+import io.github.harshaggarwal18.stackup.data.health.StepApps
 import io.github.harshaggarwal18.stackup.data.health.StepsState
 import io.github.harshaggarwal18.stackup.data.plan.Match
 import io.github.harshaggarwal18.stackup.data.plan.PlanRepository
@@ -30,6 +32,7 @@ import io.github.harshaggarwal18.stackup.ui.progress.periodRange
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -170,14 +173,40 @@ class PhaseDTest {
         assertThat(db.bodyDao().photo("p1")).isNull()
     }
 
-    private class FakeSteps(var avail: StepsAvailability = StepsAvailability.AVAILABLE, var granted: Boolean = true, var data: Map<LocalDate, Long?> = emptyMap(), var fail: Exception? = null) : StepsSource {
+    private class FakeSteps(var avail: StepsAvailability = StepsAvailability.AVAILABLE, var granted: Boolean = true, var data: Map<LocalDate, Long?> = emptyMap(), var fail: Exception? = null, var origins: Set<String> = emptySet()) : StepsSource {
         var asked: Pair<LocalDate, LocalDate>? = null
         override fun availability() = avail
         override suspend fun hasPermission() = granted
-        override suspend fun dailySteps(from: LocalDate, toInclusive: LocalDate): Map<LocalDate, Long?> {
+        override suspend fun dailySteps(from: LocalDate, toInclusive: LocalDate): DailySteps {
             asked = from to toInclusive; fail?.let { throw it }
-            return generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(toInclusive) }.associateWith { data[it] }
+            return DailySteps(generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(toInclusive) }.associateWith { data[it] }, origins)
         }
+    }
+
+    @Test fun stepSourcesAreKeptFromTheLastGoodRefresh() = runTest {
+        val today = java.time.Instant.ofEpochMilli(time.now).atZone(time.zone()).toLocalDate()
+        val fake = FakeSteps(data = mapOf(today to 1000L), origins = setOf("com.sec.android.app.shealth", "com.google.android.apps.fitness", "bad pkg;drop"))
+        val repo = StepsRepository(fake, db, time)
+        assertEquals("never refreshed", null, repo.sources.first())
+        repo.refresh()
+        assertEquals(listOf("com.google.android.apps.fitness", "com.sec.android.app.shealth"), repo.sources.first())
+        fake.fail = IllegalStateException("offline")
+        repo.refresh()
+        assertEquals("a failed refresh keeps the last list", 2, repo.sources.first()!!.size)
+        fake.fail = null; fake.origins = emptySet()
+        repo.refresh()
+        assertEquals("no app shared steps", emptyList<String>(), repo.sources.first())
+        assertEquals("Samsung Health", StepApps.label(context, "com.sec.android.app.shealth"))
+        assertEquals("unknown apps show their package name", "org.example.walker", StepApps.label(context, "org.example.walker"))
+    }
+
+    @Test fun removeAnimationsIsDetected() {
+        val r = context.contentResolver
+        assertEquals(false, io.github.harshaggarwal18.stackup.ui.theme.animationsOff(context))
+        android.provider.Settings.Global.putFloat(r, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        assertEquals(true, io.github.harshaggarwal18.stackup.ui.theme.animationsOff(context))
+        android.provider.Settings.Global.putFloat(r, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0.5f)
+        assertEquals(false, io.github.harshaggarwal18.stackup.ui.theme.animationsOff(context))
     }
 
     @Test fun stepsStatesCacheAndDateRange() = runTest {

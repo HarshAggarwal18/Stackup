@@ -4,7 +4,7 @@ A private, offline workout journal for Android: see what you did last time, log 
 your progress. Built for gym lifting, home workouts, yoga and Indian traditional training. No account, no ads,
 no server. Personal open-source project (Apache-2.0).
 
-Status: **version 1.2.0**: all planned features built; some need checking on a real phone (listed below).
+Status: **version 1.2.1**: all planned features built; some need checking on a real phone (listed below).
 Every feature in one line: [docs/FEATURES.md](docs/FEATURES.md) (also in the app: Settings → Help).
 Progress log: [docs/PROGRESS.md](docs/PROGRESS.md).
 
@@ -36,8 +36,9 @@ certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last
   consistency, muscle sets with a front/back body map, and a plate calculator.
 - Body: body weight and measurements (waist, chest, hips, arms, thighs, calves, custom) with charts and kg/lb,
   cm/in. Progress photos kept privately inside the app, with side-by-side comparison.
-- Steps from Health Connect (Samsung Health and other apps that share steps), 7-day, 30-day and 12-week views.
-  Read-only, steps only.
+- Steps from Health Connect (Samsung Health and other apps that share steps), 7-day, 30-day and 12-week views,
+  and which apps the steps came from. Read-only, steps only.
+- Follows Android's "Remove animations" setting: no screen transitions or press movement when it is on.
 - Import a plan: Excel template + AI instructions → import → routines and "Next in your plan".
   See [docs/PLAN_IMPORT.md](docs/PLAN_IMPORT.md). Export your routines to the same Excel format.
 - Your data: backup and restore to a file (photos optional), CSV export, optional Google Drive backup.
@@ -62,8 +63,9 @@ file backups work without it.
 
 ## Known limitations
 - Not tested on a real phone from this build environment: notifications timing, vibration/sound, Health Connect
-  with Samsung Health, camera capture, Google sign-in, and the shrunk release build at run time.
-- 304 exercises (not 500+); written how-to steps are only shown where available.
+  with Samsung Health (including the app names shown as step sources), camera capture, Google sign-in,
+  switching the app icon, and the shrunk release build at run time.
+- 304 exercises (not 500+), and no written step-by-step instructions yet; "ski erg" has no picture.
 - Weights for an imported "70%" goal are shown as a percentage; the app does not calculate them for you.
 
 ## Making a release (owner)

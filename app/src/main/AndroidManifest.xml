@@ -9,6 +9,11 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Only to show the names of apps that share steps through Health Connect. -->
+        <package android:name="com.sec.android.app.shealth" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>

@@ -32,7 +32,8 @@ fun Modifier.plateShadow(depth: Dp, shape: Shape, color: Color): Modifier =
 @Composable
 fun pressDepth(interaction: MutableInteractionSource, depth: Dp): Dp {
     val pressed by interaction.collectIsPressedAsState()
-    val offset by animateDpAsState(if (pressed) depth else 0.dp, tween(100), label = "press")
+    val reduced = io.github.harshaggarwal18.stackup.ui.theme.LocalReducedMotion.current
+    val offset by animateDpAsState(if (pressed) depth else 0.dp, if (reduced) androidx.compose.animation.core.snap() else tween(100), label = "press")
     return offset
 }
 
