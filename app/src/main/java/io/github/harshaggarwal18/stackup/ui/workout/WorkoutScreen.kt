@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.workout
 
+import io.github.harshaggarwal18.stackup.ui.start.CoachTip
 import android.Manifest
 import android.os.Build
 import android.os.VibrationEffect
@@ -124,6 +125,9 @@ fun WorkoutScreen(
                 return@Column
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (ui.cards.isNotEmpty()) item("tip") {
+                    CoachTip("workout", "Type what you lifted, then tap ✓. Grey numbers are last time's: ✓ on an empty set uses them. Rest starts by itself.")
+                }
                 if (ui.cards.isEmpty()) {
                     item("empty") { EmptyState(Mascot.CoachReadyThumbsUp, "Add your first exercise", "Search the library — barbell, yoga, dand-baithak and more.") }
                 }

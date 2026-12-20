@@ -10,7 +10,8 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - P1: set types, RPE/RIR, supersets, muscle distribution + heatmap, exercise pictures, body weight,
   e1RM, basic cardio, plate calculator, weekly/monthly summaries.
 - P2 (only): body measurements, private progress photos, Health Connect steps (READ_STEPS only).
-- Added by the owner: plan import (Excel/CSV/AI reply, see docs/PLAN_IMPORT.md) and optional
+- Added by the owner: first-run setup + starter routines, app icon choice, features page (docs/UX_FIRST_RUN.md);
+  plan import (Excel/CSV/AI reply, see docs/PLAN_IMPORT.md) and optional
   Google Drive backup (appDataFolder; needs the owner's Google Cloud project, phase D).
 - Out of scope: food/water/sleep/mood, AI coach, social, ads, payments, widgets, GPS, watch app.
 
@@ -24,6 +25,9 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - CI: `.github/workflows/android.yml` (lint, tests, APK artifacts). Releases: `.github/workflows/release.yml`
   (Actions → Release → Run workflow, tag `v<versionName>`; signs from STACKUP_KEYSTORE and refuses APKs not signed with the secret's key, cert SHA-256 15c3c751…3d0671).
 
+- Launcher icons: `AppActivity` is not exported; launcher entries are `<activity-alias>`es (`.MainActivity` = default,
+  `.Icon{Buddy,Flex,Coach,Thumbs}[Clear]`), switched by `data/prefs/AppIcons.kt`. Regenerate icon images: `python3 tools/icons/build_icons.py`.
+- Features list: edit `app/src/main/assets/help/features.txt`, then `python3 tools/help/build_features_md.py` (writes docs/FEATURES.md).
 - Rebuild the exercise seed after editing `tools/catalog/catalog_v1.txt`: `python3 tools/catalog/build_catalog.py`
   (bump VERSION in the script so installed apps re-seed).
 

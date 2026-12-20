@@ -66,7 +66,7 @@ class RoutinesViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun RoutinesScreen(onOpenSettings: () -> Unit, onOpenLibrary: () -> Unit, onEdit: (String?) -> Unit, onOpenWorkout: (String) -> Unit) {
+fun RoutinesScreen(onOpenSettings: () -> Unit, onOpenLibrary: () -> Unit, onEdit: (String?) -> Unit, onOpenWorkout: (String) -> Unit, onOpenStarters: () -> Unit = {}, onOpenPlan: () -> Unit = {}) {
     val vm = appViewModel { RoutinesViewModel(it) }
     val routines by vm.routines.collectAsStateWithLifecycle()
     val starter = rememberStarter(onOpenWorkout)
@@ -85,12 +85,24 @@ fun RoutinesScreen(onOpenSettings: () -> Unit, onOpenLibrary: () -> Unit, onEdit
             }
             val list = routines
             if (list != null && list.isEmpty()) {
-                EmptyState(Mascot.CoachHoldingBlankCard, "No routines yet", "Make one for each kind of day — Push, Pull, Legs, Surya Namaskar. You'll see last time's numbers every time you start it.")
+                EmptyState(Mascot.CoachHoldingBlankCard, "No routines yet", "A routine is a saved list of exercises. Start one and StackUp shows last time's numbers beside every set.") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StackButton("Get starter routines", onOpenStarters, Modifier.fillMaxWidth(), kind = ButtonKind.Primary, icon = StackIcons.ArrowRight)
+                        StackButton("Import a plan (trainer or AI)", onOpenPlan, Modifier.fillMaxWidth(), icon = StackIcons.File)
+                    }
+                }
             }
             if (!list.isNullOrEmpty()) SectionLabel("Your routines")
             list.orEmpty().forEachIndexed { i, r ->
                 RoutineCard(r, i, list!!.size, onStart = { starter.start(StartKind.Routine(r.routine.id)) }, onEdit = { onEdit(r.routine.id) },
                     onDuplicate = { vm.duplicate(r.routine.id) }, onDelete = { vm.delete(r.routine.id) }, onMove = { vm.move(r.routine.id, it) })
+            }
+            if (!list.isNullOrEmpty()) {
+                SectionLabel("Add more")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StackButton("Starter routines", onOpenStarters, Modifier.weight(1f), kind = ButtonKind.Soft)
+                    StackButton("Import a plan", onOpenPlan, Modifier.weight(1f), kind = ButtonKind.Soft, icon = StackIcons.File)
+                }
             }
         }
     }

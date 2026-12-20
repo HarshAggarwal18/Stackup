@@ -1,5 +1,32 @@
 package io.github.harshaggarwal18.stackup.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import io.github.harshaggarwal18.stackup.R
+import io.github.harshaggarwal18.stackup.data.prefs.AppIcon
+import io.github.harshaggarwal18.stackup.data.prefs.AppIcons
+import io.github.harshaggarwal18.stackup.data.prefs.IconChoice
+import io.github.harshaggarwal18.stackup.ui.common.StackField
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +62,10 @@ import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 import io.github.harshaggarwal18.stackup.ui.theme.ThemeMode
 
 @Composable
-fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit = {}, onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {}) {
+fun SettingsScreen(
+    settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit = {}, onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {},
+    onOpenFeatures: () -> Unit = {}, onRedoSetup: () -> Unit = {},
+) {
     val c = StackUpTheme.colors
     Column(Modifier.fillMaxSize()) {
         StackHeader(
@@ -47,6 +77,18 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
         )
         ScreenBody(withMascot = true) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Group("You", c.sprout) {
+                    var name by rememberSaveable { mutableStateOf(settings.userName) }
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Your name", style = StackUpTheme.type.bodyStrong, color = c.ink)
+                        StackField(name, { v -> name = v.take(40); onChange { it.copy(userName = name.trim()) } }, Modifier.fillMaxWidth(), hint = "Optional, used to greet you", label = "Your name")
+                        Text("Training days", style = StackUpTheme.type.bodyStrong, color = c.ink)
+                        io.github.harshaggarwal18.stackup.ui.setup.WeekdayChips(settings.trainDays, { d -> onChange { it.copy(trainDays = d) } })
+                        Muted(if (settings.trainDays.isEmpty()) "Pick days to get a weekly goal on Today." else io.github.harshaggarwal18.stackup.ui.setup.daysText(settings.trainDays) + ". Today shows your goal and rest days.")
+                    }
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    LinkRow("Get starter routines", "Answer two questions, get ready-made routines", onRedoSetup)
+                }
                 Group("Units", c.teal) {
                     SegRow("Weight", MassUnit.entries, settings.massUnit, { it.symbol }) { u -> onChange { it.copy(massUnit = u) } }
                     HorizontalDivider(color = c.soft, thickness = 2.dp)
@@ -72,6 +114,13 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
                     SegRow("Theme", ThemeMode.entries, settings.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { t -> onChange { it.copy(theme = t) } }
                     HorizontalDivider(color = c.soft, thickness = 2.dp)
                     SwitchRow("Show coach pictures", settings.showMascots, { v -> onChange { it.copy(showMascots = v) } }, "Characters in headers and empty screens")
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    AppIconPicker()
+                }
+                Group("Help", c.teal) {
+                    LinkRow("All features & how to use them", "One line for each thing StackUp can do", onOpenFeatures)
+                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    LinkRow("Show tips again", if (settings.seenTips.isEmpty()) "All tips are showing" else "Bring back the coach's one-time tips", { onChange { it.copy(seenTips = emptySet(), startHidden = false) } })
                 }
                 Group("Privacy", c.coral) {
                     Muted(
@@ -116,4 +165,51 @@ private fun LinkRow(title: String, note: String, onClick: () -> Unit) {
         }
         androidx.compose.material3.Icon(StackIcons.ChevronRight, null, tint = StackUpTheme.colors.ink2)
     }
+}
+
+private val iconBg = androidx.compose.ui.graphics.Color(0xFFFFF6E9)
+
+private fun AppIcon.foreground(): Int = when (this) {
+    AppIcon.BUDDY -> R.mipmap.ic_launcher_foreground_img
+    AppIcon.FLEX -> R.mipmap.ic_launcher_fg_flex
+    AppIcon.COACH -> R.mipmap.ic_launcher_fg_coach
+    AppIcon.THUMBS -> R.mipmap.ic_launcher_fg_thumbs
+}
+
+/** Home-screen icon: four characters, with or without the cream background. */
+@Composable
+private fun AppIconPicker() {
+    val c = StackUpTheme.colors
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var choice by remember { mutableStateOf<IconChoice?>(null) }
+    LaunchedEffect(Unit) { choice = withContext(Dispatchers.IO) { AppIcons.current(context.applicationContext) } }
+    val now = choice ?: return
+    fun pick(next: IconChoice) {
+        choice = next
+        scope.launch(Dispatchers.IO) { AppIcons.apply(context.applicationContext, next) }
+    }
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("App icon", style = StackUpTheme.type.bodyStrong, color = c.ink)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppIcon.entries.forEach { icon ->
+                val on = icon == now.icon
+                Column(
+                    Modifier.weight(1f).selectable(on, role = Role.RadioButton, onClick = { pick(now.copy(icon = icon)) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(64.dp).clip(CircleShape)
+                            .background(if (now.background) iconBg else androidx.compose.ui.graphics.Color.Transparent)
+                            .border(if (on) 3.dp else 1.5.dp, if (on) c.teal else c.line, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.foundation.Image(painterResource(icon.foreground()), null, Modifier.requiredSize(104.dp))
+                    }
+                    Text(icon.title, style = StackUpTheme.type.small, color = if (on) c.ink else c.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+    SwitchRow("Icon background", now.background, { v -> pick(now.copy(background = v)) }, "Off shows just the character. Your home screen can take a few seconds to update; if the icon disappears, add it again from the app list.")
 }

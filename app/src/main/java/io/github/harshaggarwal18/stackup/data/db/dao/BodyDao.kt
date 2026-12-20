@@ -7,6 +7,7 @@ import androidx.room.Update
 import androidx.room.Upsert
 import io.github.harshaggarwal18.stackup.data.db.entity.CustomMeasurementTypeEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.MeasurementEntity
+import io.github.harshaggarwal18.stackup.data.db.entity.MeasurementKind
 import io.github.harshaggarwal18.stackup.data.db.entity.ProgressPhotoEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.StepDayEntity
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,8 @@ interface BodyDao {
     @Upsert suspend fun upsertMeasurement(m: MeasurementEntity)
     @Query("DELETE FROM measurement WHERE id = :id") suspend fun deleteMeasurement(id: String)
     @Query("SELECT * FROM measurement ORDER BY local_date DESC, measured_at DESC") fun observeMeasurements(): Flow<List<MeasurementEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM measurement WHERE kind = :kind)") fun observeHasKind(kind: MeasurementKind): Flow<Boolean>
 
     @Query("SELECT * FROM custom_measurement_type WHERE archived = 0 ORDER BY name COLLATE NOCASE") fun observeCustomTypes(): Flow<List<CustomMeasurementTypeEntity>>
     @Query("SELECT * FROM custom_measurement_type WHERE name = :name COLLATE NOCASE") suspend fun customTypeByName(name: String): CustomMeasurementTypeEntity?

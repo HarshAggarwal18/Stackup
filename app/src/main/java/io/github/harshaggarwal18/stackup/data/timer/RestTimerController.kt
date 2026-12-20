@@ -14,7 +14,6 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import io.github.harshaggarwal18.stackup.MainActivity
 import io.github.harshaggarwal18.stackup.R
 import io.github.harshaggarwal18.stackup.StackUpApp
 import io.github.harshaggarwal18.stackup.core.TimeSource
@@ -78,7 +77,7 @@ class RestTimerController(private val context: Context, private val meta: MetaDa
         const val CHANNEL = "rest_timer"
         const val NOTIFICATION_ID = 41
 
-        /** True while an activity of this app is on screen. Set by MainActivity. */
+        /** True while an activity of this app is on screen. Set by AppActivity. */
         @Volatile var foreground = false
 
         fun ensureChannel(context: Context) {
@@ -103,7 +102,7 @@ class RestDoneReceiver : BroadcastReceiver() {
         if (!timer.canNotify()) return
         RestTimerController.ensureChannel(context)
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, 0, Intent(context, io.github.harshaggarwal18.stackup.AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, RestTimerController.CHANNEL)

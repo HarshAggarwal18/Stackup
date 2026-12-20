@@ -35,6 +35,7 @@ class AppContainer(context: Context) {
         io.github.harshaggarwal18.stackup.data.health.StepsRepository(io.github.harshaggarwal18.stackup.data.health.HealthConnectSteps(appContext), database, time)
     }
     val plans by lazy { io.github.harshaggarwal18.stackup.data.plan.PlanRepository(appContext, database, exercises, routines) }
+    val starters by lazy { io.github.harshaggarwal18.stackup.data.start.StarterRepository(database, routines, plans) }
     val backups by lazy {
         io.github.harshaggarwal18.stackup.data.backup.BackupManager(database, body.photoDir, java.io.File(appContext.cacheDir, "restore"))
     }

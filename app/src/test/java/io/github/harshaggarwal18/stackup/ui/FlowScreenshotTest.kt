@@ -96,7 +96,7 @@ class FlowScreenshotTest {
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
-    @Test fun today() = shot("b_today", waitFor = "Desi strength") { StackUpRoot(Settings(), {}) }
+    @Test fun today() = shot("b_today", waitFor = "Desi strength") { StackUpRoot(Settings(setupDone = true), {}) }
     @Test fun workout() = shot("b_workout", waitFor = "Barbell Bench Press") { WorkoutScreen(activeId, Settings(), null, {}, {}, {}, {}, {}, {}) }
     @Test fun workoutDark() = shot("b_workout_dark", ThemeMode.DARK, "Barbell Bench Press") { WorkoutScreen(activeId, Settings(theme = ThemeMode.DARK), null, {}, {}, {}, {}, {}, {}) }
     @Test fun routines() = shot("b_routines", waitFor = "Desi strength") { RoutinesScreen({}, {}, {}, {}) }

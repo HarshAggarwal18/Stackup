@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.routines
 
+import io.github.harshaggarwal18.stackup.ui.start.CoachTip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -138,6 +139,7 @@ fun RoutineEditScreen(id: String?, settings: Settings, pickedIds: List<String>?,
             items(d.exercises, key = { it.id }) { e ->
                 RoutineExerciseCard(e, d.exercises.indexOf(e), d.exercises.size, settings.massUnit, vm)
             }
+            item("tip") { CoachTip("routine_edit", "A routine is a list you reuse. Add exercises, set how many sets, and goals if you like. Weights come from what you did last time.", mascot = io.github.harshaggarwal18.stackup.ui.components.Mascot.CoachWritingNotebook) }
             item("add") { StackButton("Add exercises", onAddExercises, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, icon = StackIcons.Plus, large = true) }
             item("help") { Muted("Goals are optional. Leave them empty and StackUp shows what you did last time instead.") }
         }

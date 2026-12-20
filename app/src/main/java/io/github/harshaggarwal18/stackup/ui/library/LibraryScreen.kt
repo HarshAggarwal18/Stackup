@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.library
 
+import io.github.harshaggarwal18.stackup.ui.start.CoachTip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,6 +126,7 @@ fun LibraryScreen(
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+            if (pickMode) item("tip") { CoachTip("picker", "Tap every exercise you want, in order, then tap Add. Search works with nicknames too, like \"rdl\" or \"dand\".", Modifier.padding(top = 8.dp), mascot = io.github.harshaggarwal18.stackup.ui.components.Mascot.CoachThinkingMagnifier) }
             if (ui.recent.isNotEmpty()) {
                 item("recent-label") { SectionLabel("Recent") }
                 items(ui.recent, key = { "r-" + it.id }) { item -> Row(item, pickMode, item.id in picked, onToggle = { picked = picked.toggled(item.id) }, onOpen = { onOpen(item.id) }, onStar = { vm.toggleFavorite(item.id) }) }

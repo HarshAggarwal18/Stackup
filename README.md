@@ -4,7 +4,8 @@ A private, offline workout journal for Android: see what you did last time, log 
 your progress. Built for gym lifting, home workouts, yoga and Indian traditional training. No account, no ads,
 no server. Personal open-source project (Apache-2.0).
 
-Status: **version 1.1.0**: all planned features built; some need checking on a real phone (listed below).
+Status: **version 1.2.0**: all planned features built; some need checking on a real phone (listed below).
+Every feature in one line: [docs/FEATURES.md](docs/FEATURES.md) (also in the app: Settings → Help).
 Progress log: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Get the app on your phone
@@ -20,6 +21,10 @@ Signing: releases and CI builds are signed with the project's key (repository se
 certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last and keeps your data.
 
 ## What works now
+- First run: three one-tap questions (where you train, which days, kg or lb) give you ready-made starter
+  routines and a plan you can start straight away. Today always shows the next step, a weekly goal and a
+  short getting-started list. Why it works this way: [docs/UX_FIRST_RUN.md](docs/UX_FIRST_RUN.md).
+- Choose the home-screen icon (four characters, with or without background) in Settings → Look.
 - 304 exercises with pictures (gym, home, cardio, yoga, Surya Namaskar, dand-baithak, gada, mudgar, mallakhamb,
   sports), search by name or alias, filters, favourites, custom exercises.
 - Routines with goal weights and rep ranges; start one in a tap, or repeat a past workout.

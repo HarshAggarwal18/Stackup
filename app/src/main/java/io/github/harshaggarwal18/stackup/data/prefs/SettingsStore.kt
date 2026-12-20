@@ -34,6 +34,16 @@ data class Settings(
     val driveAutoBackup: Boolean = false,
     /** Daily step goal line on the steps chart; 0 = none. */
     val stepGoal: Int = 0,
+    /** Shown in greetings only; never leaves the phone. */
+    val userName: String = "",
+    /** First-run setup finished or skipped. */
+    val setupDone: Boolean = false,
+    /** Days the person plans to train; empty = not set. Its size is the weekly goal. */
+    val trainDays: Set<java.time.DayOfWeek> = emptySet(),
+    /** One-time tips already dismissed, and checklist items already done ("features"). */
+    val seenTips: Set<String> = emptySet(),
+    /** The getting-started card on Today was hidden. */
+    val startHidden: Boolean = false,
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -58,6 +68,11 @@ class SettingsStore(context: Context) {
         val driveAuto = booleanPreferencesKey("drive_auto_backup")
         val stepGoal = intPreferencesKey("step_goal")
         val lastDrive = longPreferencesKey("last_drive_backup")
+        val name = stringPreferencesKey("user_name")
+        val setupDone = booleanPreferencesKey("setup_done")
+        val trainDays = stringPreferencesKey("train_days")
+        val seenTips = stringPreferencesKey("seen_tips")
+        val startHidden = booleanPreferencesKey("start_hidden")
     }
 
     val settings: Flow<Settings> = store.data.map(::read)
@@ -82,6 +97,11 @@ class SettingsStore(context: Context) {
             platesLb = longs(p[Keys.platesLb], d.platesLb),
             driveAutoBackup = p[Keys.driveAuto] ?: d.driveAutoBackup,
             stepGoal = p[Keys.stepGoal]?.coerceIn(0, 100_000) ?: d.stepGoal,
+            userName = p[Keys.name]?.take(40) ?: d.userName,
+            setupDone = p[Keys.setupDone] ?: d.setupDone,
+            trainDays = p[Keys.trainDays]?.split(',')?.mapNotNull { n -> java.time.DayOfWeek.entries.firstOrNull { it.name == n } }?.toSet() ?: d.trainDays,
+            seenTips = p[Keys.seenTips]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: d.seenTips,
+            startHidden = p[Keys.startHidden] ?: d.startHidden,
         )
     }
 
@@ -102,6 +122,11 @@ class SettingsStore(context: Context) {
             p[Keys.platesLb] = n.platesLb.joinToString(",")
             p[Keys.driveAuto] = n.driveAutoBackup
             p[Keys.stepGoal] = n.stepGoal
+            p[Keys.name] = n.userName.trim().take(40)
+            p[Keys.setupDone] = n.setupDone
+            p[Keys.trainDays] = n.trainDays.sorted().joinToString(",") { it.name }
+            p[Keys.seenTips] = n.seenTips.filter { it.matches(Regex("[a-z_]{1,30}")) }.sorted().joinToString(",")
+            p[Keys.startHidden] = n.startHidden
         }
     }
 

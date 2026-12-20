@@ -20,3 +20,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object PlatesRoute
 @Serializable data object BackupRoute
 @Serializable data object PlanImportRoute
+/** First-run setup; [starter] = only add starter routines (opened from Routines). */
+@Serializable data class SetupRoute(val starter: Boolean = false)
+@Serializable data object FeaturesRoute

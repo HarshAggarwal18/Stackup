@@ -25,14 +25,107 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.StackUp.Starting">
         <activity
+            android:name=".AppActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Launcher entries, one per app icon choice; exactly one is enabled (Settings > App icon).
+             ".MainActivity" keeps the original component name so existing home-screen shortcuts keep working. -->
+        <activity-alias
             android:name=".MainActivity"
+            android:enabled="true"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".AppActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconBuddyClear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_buddy_clear"
+            android:roundIcon="@mipmap/ic_launcher_buddy_clear"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconFlex"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_flex"
+            android:roundIcon="@mipmap/ic_launcher_flex"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconFlexClear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_flex_clear"
+            android:roundIcon="@mipmap/ic_launcher_flex_clear"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconCoach"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_coach"
+            android:roundIcon="@mipmap/ic_launcher_coach"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconCoachClear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_coach_clear"
+            android:roundIcon="@mipmap/ic_launcher_coach_clear"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconThumbs"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_thumbs"
+            android:roundIcon="@mipmap/ic_launcher_thumbs"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconThumbsClear"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_thumbs_clear"
+            android:roundIcon="@mipmap/ic_launcher_thumbs_clear"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <receiver android:name=".data.timer.RestDoneReceiver" android:exported="false" />
 
         <!-- Explains step access; Health Connect opens it from its permission screen. -->

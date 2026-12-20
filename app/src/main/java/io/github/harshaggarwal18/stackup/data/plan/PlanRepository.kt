@@ -73,6 +73,9 @@ class PlanRepository(
     suspend fun choose(index: Int) { load()?.let { if (index in it.items.indices) save(it.copy(next = index)) } }
     suspend fun stop() = save(null)
 
+    /** Follows [items] in order from the first, replacing any plan being followed. */
+    suspend fun begin(name: String, items: List<PlanItem>) = save(PlanState(name, items))
+
     private fun step(s: PlanState): PlanState {
         val n = s.next + 1
         return if (n >= s.items.size) s.copy(next = 0, round = s.round + 1) else s.copy(next = n)

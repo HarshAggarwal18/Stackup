@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.progress
 
+import io.github.harshaggarwal18.stackup.ui.start.CoachTip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -123,6 +124,7 @@ fun ProgressScreen(
         )
         ScreenBody(withMascot = true) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CoachTip("progress", "Everything here fills in by itself as you finish workouts. Tap an exercise for its chart and records.", mascot = Mascot.CoachChartBoard)
                 Segmented(Period.entries, ui.period, { it.label }, vm::setPeriod, Modifier.fillMaxWidth(), equal = true)
                 val s = ui.summary
                 if (s != null) {

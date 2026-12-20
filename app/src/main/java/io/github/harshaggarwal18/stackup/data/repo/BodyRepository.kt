@@ -31,6 +31,7 @@ import java.time.ZoneId
 class BodyRepository(private val context: Context, private val db: StackUpDatabase, private val time: TimeSource) {
     private val dao = db.bodyDao()
     val measurements: Flow<List<MeasurementEntity>> = dao.observeMeasurements()
+    val hasBodyWeight: Flow<Boolean> = dao.observeHasKind(MeasurementKind.BODY_WEIGHT)
     val customTypes: Flow<List<CustomMeasurementTypeEntity>> = dao.observeCustomTypes()
     val photos: Flow<List<ProgressPhotoEntity>> = dao.observePhotos()
 

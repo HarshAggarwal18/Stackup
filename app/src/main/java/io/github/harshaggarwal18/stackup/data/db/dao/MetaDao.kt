@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MetaDao {
     @Upsert suspend fun put(meta: AppMetaEntity)
+
+    /** True once the person has made anything: a routine, a workout or a body entry. */
+    @Query("SELECT EXISTS(SELECT 1 FROM routine) OR EXISTS(SELECT 1 FROM session) OR EXISTS(SELECT 1 FROM measurement)")
+    suspend fun hasUserData(): Boolean
     @Query("SELECT value FROM app_meta WHERE `key` = :key") suspend fun get(key: String): String?
     @Query("SELECT value FROM app_meta WHERE `key` = :key") fun observe(key: String): Flow<String?>
     @Query("DELETE FROM app_meta WHERE `key` = :key") suspend fun delete(key: String)

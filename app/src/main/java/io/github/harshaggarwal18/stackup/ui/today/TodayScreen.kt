@@ -1,6 +1,8 @@
 package io.github.harshaggarwal18.stackup.ui.today
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -34,6 +37,7 @@ import io.github.harshaggarwal18.stackup.AppContainer
 import io.github.harshaggarwal18.stackup.data.db.dao.SessionSummaryRow
 import io.github.harshaggarwal18.stackup.data.db.entity.RoutineTint
 import io.github.harshaggarwal18.stackup.data.db.entity.SessionEntity
+import io.github.harshaggarwal18.stackup.data.prefs.Settings
 import io.github.harshaggarwal18.stackup.data.repo.RoutineSummary
 import io.github.harshaggarwal18.stackup.ui.common.Fmt
 import io.github.harshaggarwal18.stackup.ui.common.SectionLabel
@@ -69,38 +73,63 @@ data class TodayUi(
     val last: SessionSummaryRow? = null,
     val plan: io.github.harshaggarwal18.stackup.data.plan.PlanState? = null,
     val stepsToday: io.github.harshaggarwal18.stackup.data.db.entity.StepDayEntity? = null,
-)
+    val settings: Settings = Settings(setupDone = true),
+    val hasBodyWeight: Boolean = false,
+) {
+    val trainDays: Set<DayOfWeek> get() = settings.trainDays
+    /** null when no training days are set. */
+    val trainingToday: Boolean? get() = if (trainDays.isEmpty()) null else LocalDate.now().dayOfWeek in trainDays
+}
+
+private data class Extras(val plan: io.github.harshaggarwal18.stackup.data.plan.PlanState?, val steps: io.github.harshaggarwal18.stackup.data.db.entity.StepDayEntity?, val settings: Settings, val bodyWeight: Boolean)
 
 class TodayViewModel(private val c: AppContainer) : ViewModel() {
     private val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     private val dao = c.database.sessionDao()
     private val today = LocalDate.now()
-    private val extras = combine(c.plans.state, c.steps.observe(today, today)) { p, st -> p to st.firstOrNull() }
-    val ui = combine(c.workouts.active, c.routines.routines, dao.observeFinishedBetween(monday.toString(), monday.plusDays(6).toString()), dao.observeFinishedSummaries(1), extras) { a, r, w, l, (p, st) ->
-        TodayUi(true, a, r, w, l.firstOrNull(), p, st)
+    private val extras = combine(c.plans.state, c.steps.observe(today, today), c.settings.settings, c.body.hasBodyWeight) { p, st, s, bw -> Extras(p, st.firstOrNull(), s, bw) }
+    val ui = combine(c.workouts.active, c.routines.routines, dao.observeFinishedBetween(monday.toString(), monday.plusDays(6).toString()), dao.observeFinishedSummaries(1), extras) { a, r, w, l, x ->
+        TodayUi(true, a, r, w, l.firstOrNull(), x.plan, x.steps, x.settings, x.bodyWeight)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUi())
 
     fun skipPlanDay() = viewModelScope.launch { c.plans.skip() }
+    fun hideStart() = viewModelScope.launch { c.settings.update { it.copy(startHidden = true) } }
 }
 
 @Composable
-fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenSession: (String) -> Unit, onOpenRoutines: () -> Unit, onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {}) {
+fun TodayScreen(
+    onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onOpenSession: (String) -> Unit, onOpenRoutines: () -> Unit,
+    onOpenSteps: () -> Unit = {}, onOpenPlan: () -> Unit = {}, onOpenSetup: () -> Unit = {}, onOpenFeatures: () -> Unit = {},
+    onOpenBody: () -> Unit = {}, onNewRoutine: () -> Unit = {},
+) {
     val vm = appViewModel { TodayViewModel(it) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val starter = rememberStarter(onOpenWorkout)
     val c = StackUpTheme.colors
     val tints = ui.routines.associate { it.routine.id to it.routine.tint }
+    val plan = ui.plan?.takeIf { it.current != null }
+    val fresh = ui.loaded && plan == null && ui.routines.isEmpty() && ui.active == null
+    val hi = ui.settings.userName.takeIf { it.isNotBlank() }?.let { "Hi $it! " } ?: ""
     val bubble = when {
         ui.active != null -> "Your workout is still going. Pick up where you left off."
-        ui.week.isNotEmpty() -> "${ui.week.size} plate${if (ui.week.size == 1) "" else "s"} on this week's stack."
-        else -> "Each workout adds a plate to your week's stack."
+        plan != null && ui.trainingToday == false -> hi + "Rest day. Or train anyway, your plan simply waits."
+        plan != null -> hi + "Today: ${plan.current!!.title}. Ready when you are."
+        fresh -> hi + "Pick how you'd like to start. It takes seconds."
+        ui.week.isNotEmpty() -> hi + "${ui.week.size} plate${if (ui.week.size == 1) "" else "s"} on this week's stack."
+        else -> hi + "Each workout adds a plate to your week's stack."
     }
     Column(Modifier.fillMaxSize()) {
         StackHeader(
             title = "Today", tint = if (c.isDark) c.tealL else c.teal,
             actions = { SettingsAction(onOpenSettings) },
             bubble = { Bubble(bubble, it) },
-            mascot = if (ui.active != null) Mascot.CoachPointingYouCanDoIt else if (ui.week.isNotEmpty()) Mascot.CoachProudHandsOnHips else Mascot.CoachHappyWelcome,
+            mascot = when {
+                ui.active != null -> Mascot.CoachPointingYouCanDoIt
+                fresh -> Mascot.CoachWavingHello
+                plan != null && ui.trainingToday == false -> Mascot.CoachRestingTowelBottle
+                ui.week.isNotEmpty() -> Mascot.CoachProudHandsOnHips
+                else -> Mascot.CoachHappyWelcome
+            },
         )
         ScreenBody(withMascot = true) {
             val active = ui.active
@@ -113,11 +142,21 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
                         StackButton("Continue workout", { onOpenWorkout(active.id) }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = ButtonKind.Primary, large = true, icon = StackIcons.Play)
                     }
                 }
+            } else if (fresh) {
+                StartChoices(onStarter = onOpenSetup, onImport = onOpenPlan, onOwn = onNewRoutine, onJustLog = { starter.start(StartKind.Empty) })
             } else {
-                ui.plan?.let { plan -> PlanCard(plan, onStart = { id -> starter.start(StartKind.Routine(id)) }, onSkip = vm::skipPlanDay, onOpenPlan = onOpenPlan) }
-                StackButton("Start empty workout", { starter.start(StartKind.Empty) }, Modifier.fillMaxWidth(), kind = if (ui.plan == null) ButtonKind.Primary else ButtonKind.Default, large = ui.plan == null, icon = StackIcons.Play)
+                plan?.let { PlanCard(it, ui.trainingToday, onStart = { id -> starter.start(StartKind.Routine(id)) }, onSkip = vm::skipPlanDay, onOpenPlan = onOpenPlan) }
+                StackButton("Start empty workout", { starter.start(StartKind.Empty) }, Modifier.fillMaxWidth(), kind = if (plan == null) ButtonKind.Primary else ButtonKind.Default, large = plan == null, icon = StackIcons.Play)
             }
-            WeekCard(ui.week, tints)
+            if (ui.loaded && !ui.settings.startHidden) {
+                GettingStarted(
+                    planReady = plan != null || ui.routines.isNotEmpty(), firstWorkout = ui.last != null, bodyWeight = ui.hasBodyWeight,
+                    sawFeatures = "features" in ui.settings.seenTips,
+                    onPlan = onOpenSetup, onWorkout = { plan?.current?.routineId?.let { starter.start(StartKind.Routine(it)) } ?: starter.start(StartKind.Empty) },
+                    onBody = onOpenBody, onFeatures = onOpenFeatures, onHide = vm::hideStart,
+                )
+            }
+            WeekCard(ui.week, tints, ui.trainDays)
             StackCard(Modifier.fillMaxWidth().padding(top = 10.dp), onClick = onOpenSteps, onClickLabel = "Open steps") {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -129,7 +168,7 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
                 }
             }
             if (ui.routines.isNotEmpty()) {
-                SectionLabel("Start a routine")
+                SectionLabel(if (plan != null) "Or pick a routine" else "Start a routine")
                 ui.routines.take(3).forEach { r ->
                     StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                         Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -143,8 +182,6 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
                     }
                 }
                 if (ui.routines.size > 3) StackButton("All routines", onOpenRoutines, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
-            } else if (ui.loaded) {
-                StackButton("Make a routine", onOpenRoutines, Modifier.fillMaxWidth().padding(top = 12.dp), icon = StackIcons.Routines)
             }
             ui.last?.let { last ->
                 SectionLabel("Last workout")
@@ -159,19 +196,100 @@ fun TodayScreen(onOpenSettings: () -> Unit, onOpenWorkout: (String) -> Unit, onO
     }
 }
 
+/** A brand-new user with nothing set up: four clear ways in, the quickest first. */
 @Composable
-private fun PlanCard(plan: io.github.harshaggarwal18.stackup.data.plan.PlanState, onStart: (String) -> Unit, onSkip: () -> Unit, onOpenPlan: () -> Unit) {
+private fun StartChoices(onStarter: () -> Unit, onImport: () -> Unit, onOwn: () -> Unit, onJustLog: () -> Unit) {
+    val c = StackUpTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        StackCard(Modifier.fillMaxWidth(), hero = true, color = c.tealL, onClick = onStarter, onClickLabel = "Get a starter plan") {
+            Column(Modifier.padding(16.dp)) {
+                Text("QUICKEST", style = StackUpTheme.type.label, color = c.ink)
+                Text("Get a starter plan", style = StackUpTheme.type.h2, color = c.ink)
+                Text("Two questions, then your routines are ready to start.", style = StackUpTheme.type.small, color = c.ink)
+                StackButton("Make my plan", onStarter, Modifier.fillMaxWidth().padding(top = 10.dp), kind = ButtonKind.Primary, large = true, icon = StackIcons.ArrowRight)
+            }
+        }
+        ChoiceRow("I have a plan from a trainer or AI", "Bring it in from Excel, CSV or a chat reply", onImport)
+        ChoiceRow("Build my own routine", "Pick exercises from the library", onOwn)
+        ChoiceRow("Just log a workout now", "Add exercises as you go", onJustLog)
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, note: String, onClick: () -> Unit) {
+    val c = StackUpTheme.colors
+    StackCard(Modifier.fillMaxWidth(), onClick = onClick, onClickLabel = title) {
+        Row(Modifier.padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = StackUpTheme.type.bodyStrong, color = c.ink)
+                Muted(note)
+            }
+            androidx.compose.material3.Icon(StackIcons.ChevronRight, null, tint = c.ink2)
+        }
+    }
+}
+
+/** First-week checklist. Real progress only: each tick comes from data, never from tapping the row. */
+@Composable
+private fun GettingStarted(
+    planReady: Boolean, firstWorkout: Boolean, bodyWeight: Boolean, sawFeatures: Boolean,
+    onPlan: () -> Unit, onWorkout: () -> Unit, onBody: () -> Unit, onFeatures: () -> Unit, onHide: () -> Unit,
+) {
+    val c = StackUpTheme.colors
+    val items = listOf(
+        Triple("Set up your plan", planReady, onPlan),
+        Triple("Finish your first workout", firstWorkout, onWorkout),
+        Triple("Log your body weight", bodyWeight, onBody),
+        Triple("See everything StackUp can do", sawFeatures, onFeatures),
+    )
+    val done = items.count { it.second }
+    if (done == items.size) return
+    StackCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("GETTING STARTED", style = StackUpTheme.type.label, color = c.ink2)
+                    Text("$done of ${items.size} done", style = StackUpTheme.type.h3, color = c.ink)
+                }
+                StackButton("Hide", onHide, kind = ButtonKind.Quiet)
+            }
+            Canvas(Modifier.fillMaxWidth().padding(end = 8.dp, top = 6.dp, bottom = 4.dp).size(height = 8.dp, width = 1.dp)) {
+                drawRoundRect(c.soft, cornerRadius = CornerRadius(size.height / 2))
+                drawRoundRect(c.sprout, size = Size(size.width * done / items.size, size.height), cornerRadius = CornerRadius(size.height / 2))
+            }
+            items.forEach { (label, ok, go) ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (ok) Modifier else Modifier.clickable(onClickLabel = label, onClick = go))
+                        .semantics(mergeDescendants = true) { stateDescription = if (ok) "Done" else "Not done" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize()) { if (ok) drawCircle(c.sprout) else drawCircle(c.line, style = Stroke(2.dp.toPx())) }
+                        if (ok) androidx.compose.material3.Icon(StackIcons.Check, null, Modifier.size(16.dp), tint = c.onBright)
+                    }
+                    Text(label, style = if (ok) StackUpTheme.type.body else StackUpTheme.type.bodyStrong, color = if (ok) c.ink2 else c.ink, modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        textDecoration = if (ok) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                    if (!ok) androidx.compose.material3.Icon(StackIcons.ChevronRight, null, Modifier.padding(end = 6.dp), tint = c.ink2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(plan: io.github.harshaggarwal18.stackup.data.plan.PlanState, trainingToday: Boolean?, onStart: (String) -> Unit, onSkip: () -> Unit, onOpenPlan: () -> Unit) {
     val c = StackUpTheme.colors
     val item = plan.current ?: return
-    StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), hero = true, color = c.goldL, onClick = onOpenPlan, onClickLabel = "Open plan") {
+    val rest = trainingToday == false
+    StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), hero = !rest, color = if (rest) null else c.goldL, onClick = onOpenPlan, onClickLabel = "Open plan") {
         Column(Modifier.padding(16.dp)) {
-            Text("NEXT IN ${plan.name.uppercase()}", style = StackUpTheme.type.label, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (rest) "REST DAY · NEXT IN ${plan.name.uppercase()}" else "TODAY · ${plan.name.uppercase()}", style = StackUpTheme.type.label, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(item.title, style = StackUpTheme.type.h2, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Day ${plan.next + 1} of ${plan.items.size}" + if (plan.round > 1) " · round ${plan.round}" else "", style = StackUpTheme.type.small, color = c.ink)
+            Text("Day ${plan.next + 1} of ${plan.items.size}" + (if (plan.round > 1) " · round ${plan.round}" else "") + if (rest) " · waits for your next training day" else "", style = StackUpTheme.type.small, color = c.ink)
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (item.routineId != null) {
-                    StackButton("Start", { onStart(item.routineId) }, Modifier.weight(1f), kind = ButtonKind.Primary, icon = StackIcons.Play)
-                    StackButton("Skip day", onSkip, kind = ButtonKind.Default)
+                    StackButton(if (rest) "Train anyway" else "Start", { onStart(item.routineId) }, Modifier.weight(1f), kind = if (rest) ButtonKind.Default else ButtonKind.Primary, icon = StackIcons.Play)
+                    if (!rest) StackButton("Skip day", onSkip, kind = ButtonKind.Default)
                 } else {
                     StackButton("Rest day done", onSkip, Modifier.weight(1f), kind = ButtonKind.Primary)
                 }
@@ -189,7 +307,7 @@ private fun Elapsed(startedAt: Long) {
 
 /** This week's sessions drawn as a stack of plates, one per workout, in the routine's colour. */
 @Composable
-private fun WeekCard(week: List<SessionEntity>, tints: Map<String, RoutineTint>) {
+private fun WeekCard(week: List<SessionEntity>, tints: Map<String, RoutineTint>, planned: Set<DayOfWeek>) {
     val c = StackUpTheme.colors
     val minutes = week.sumOf { s -> s.endedAt?.let { it - s.startedAt } ?: 0L }
     StackCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
@@ -210,17 +328,37 @@ private fun WeekCard(week: List<SessionEntity>, tints: Map<String, RoutineTint>)
             }
             Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("THIS WEEK", style = StackUpTheme.type.label, color = c.ink2)
-                Text(if (week.isEmpty()) "No plates yet" else "${week.size} workout${if (week.size == 1) "" else "s"}", style = StackUpTheme.type.h2, color = c.ink)
+                Text(
+                    when {
+                        planned.isNotEmpty() -> "${week.size} of ${planned.size} workouts"
+                        week.isEmpty() -> "No plates yet"
+                        else -> "${week.size} workout${if (week.size == 1) "" else "s"}"
+                    },
+                    style = StackUpTheme.type.h2, color = c.ink,
+                )
+                if (planned.isNotEmpty() && week.size >= planned.size) Text("Weekly goal reached", style = StackUpTheme.type.bodyStrong, color = c.ink)
                 if (minutes >= 60_000) Muted(Fmt.minutes(minutes) + " training")
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                    val days = week.map { it.localDate }.toSet()
+                val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val days = week.map { it.localDate }.toSet()
+                val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                val desc = buildString {
+                    if (planned.isNotEmpty()) append("Planned: ").append(planned.sorted().joinToString { it.getDisplayName(java.time.format.TextStyle.FULL, locale) }).append(". ")
+                    append("Trained: ").append((0..6).map { monday.plusDays(it.toLong()) }.filter { it.toString() in days }.joinToString { it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale) }.ifEmpty { "none yet" })
+                }
+                Row(Modifier.padding(top = 6.dp).semantics { contentDescription = desc }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (0..6).forEach { d ->
                         val day = monday.plusDays(d.toLong())
                         val on = day.toString() in days
+                        val plan = day.dayOfWeek in planned
                         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                            Canvas(Modifier.fillMaxSize()) { if (on) drawCircle(c.teal) else drawCircle(c.line, style = Stroke(2.dp.toPx())) }
-                            Text("MTWTFSS"[d].toString(), style = StackUpTheme.type.label, color = if (on) c.onBright else c.ink2)
+                            Canvas(Modifier.fillMaxSize()) {
+                                when {
+                                    on -> drawCircle(c.teal)
+                                    plan -> drawCircle(c.gold, style = Stroke(3.dp.toPx()))
+                                    else -> drawCircle(c.line, style = Stroke(1.5.dp.toPx()))
+                                }
+                            }
+                            Text("MTWTFSS"[d].toString(), style = StackUpTheme.type.label, color = if (on) c.onBright else if (plan) c.ink else c.ink2)
                         }
                     }
                 }
