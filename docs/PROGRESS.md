@@ -147,3 +147,15 @@ Not verified
 - On a phone: the panel with the keyboard, notifications at 0:00, Health Connect permission from setup.
 Next
 - Licensed exercise instructions; Ski Erg picture; Drive setup (owner).
+
+## 2026-12-20 — 1.3.1 (setup fix)
+Done
+- First-run setup: "I already have a plan" and "I'll build my own routines" used to call `finish()`, which saved
+  only the name and left setup, skipping body and kit and dropping units, days, goal and experience. Both now set a
+  path and continue to body and kit; `saveAnswers()` saves everything; then Import opens PlanImport and Own shows
+  "You're set" with "Build my first routine" (new `SetupExit.NewRoutine` → routine editor).
+- Skip keeps answers from steps confirmed with Continue.
+- Tests reset the process-wide settings store before each first-run test (it leaked between tests).
+Verified
+- `./gradlew testDebugUnitTest` → 114 tests, 0 failures (new: import path, own path, skip keeps answers).
+- `./gradlew lintDebug` → 0 errors.

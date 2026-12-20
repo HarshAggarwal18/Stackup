@@ -110,6 +110,7 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                             is SetupExit.StartRoutine -> starter.start(StartKind.Routine(exit.routineId))
                             SetupExit.ImportPlan -> nav.navigate(PlanImportRoute)
                             SetupExit.Features -> openFeatures()
+                            SetupExit.NewRoutine -> nav.navigate(RoutineEditRoute())
                         }
                     }
                 }

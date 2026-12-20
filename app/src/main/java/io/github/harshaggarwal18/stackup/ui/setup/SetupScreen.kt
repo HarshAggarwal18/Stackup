@@ -80,9 +80,13 @@ sealed interface SetupExit {
     data class StartRoutine(val routineId: String) : SetupExit
     data object ImportPlan : SetupExit
     data object Features : SetupExit
+    data object NewRoutine : SetupExit
 }
 
 private enum class Step { You, Training, Kit, Ready }
+
+/** Where the person is heading after setup; every path still goes through the body-and-kit step. */
+private enum class Path { Starter, Import, Own }
 
 /**
  * First run in four steps (you, training, body and kit, plan ready). Every answer is optional and fills a part of
@@ -113,6 +117,9 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
     var created by remember { mutableStateOf<StarterRepository.Created?>(null) }
     var busy by remember { mutableStateOf(false) }
     var stepsState by remember { mutableStateOf<StepsState?>(null) }
+    var path by rememberSaveable { mutableStateOf(Path.Starter) }
+    /** Index of the last step the person confirmed with Continue; Skip keeps only confirmed answers. */
+    var passed by rememberSaveable { mutableStateOf(-1) }
     val askSteps = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         stepsState = if (HealthConnectSteps.READ_STEPS in granted) StepsState.Ready else StepsState.NeedsPermission
     }
@@ -125,28 +132,41 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
         if (!starterOnly) container.settings.update { s -> s.copy(setupDone = true, userName = name.trim().take(40)) }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { onExit(exit) }
     }
-    fun skip() = finish(SetupExit.Today)
+    /**
+     * Saves the answers: name and units always (first run), the training step's once it was confirmed,
+     * the body-and-kit step's once it was confirmed. A from-Routines run touches only the training answers.
+     */
+    suspend fun saveAnswers(training: Boolean, kit: Boolean) {
+        if (!starterOnly && kit && weightValue != null) {
+            container.body.addMeasurement(MeasurementKind.BODY_WEIGHT, null, BodyRepository.Value.Mass(weightValue, unit), LocalDate.now(), null)
+        }
+        container.settings.update { s ->
+            var n = if (starterOnly) s else s.copy(
+                setupDone = true, userName = name.trim().take(40), massUnit = unit, lengthUnit = length,
+                distanceUnit = if (unit == MassUnit.LB) DistanceUnit.MI else DistanceUnit.KM,
+            )
+            if (training) n = n.copy(trainDays = dayset, trainGoal = goal ?: s.trainGoal, experience = experience ?: s.experience, startHidden = false, setupDone = true)
+            if (kit && !starterOnly) n = n.copy(stepGoal = stepGoal, barKg = barKg, barLb = barLb, defaultRestS = rest)
+            n
+        }
+    }
+    fun skip() = scope.launch {
+        if (!starterOnly) saveAnswers(training = passed >= steps.indexOf(Step.Training), kit = false)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { onExit(SetupExit.Today) }
+    }
+    fun next() { passed = maxOf(passed, index); if (index < steps.lastIndex) index++ }
     fun build() {
         busy = true
         scope.launch {
+            passed = maxOf(passed, index)
             val p = place
-            created = p?.let { container.starters.create(it, dayset.size, goal ?: TrainGoal.MUSCLE, experience ?: Experience.SOME) }
-            if (!starterOnly && weightValue != null) {
-                container.body.addMeasurement(MeasurementKind.BODY_WEIGHT, null, BodyRepository.Value.Mass(weightValue, unit), LocalDate.now(), null)
-            }
-            container.settings.update { s ->
-                val base = if (starterOnly) s else s.copy(
-                    massUnit = unit, lengthUnit = length,
-                    distanceUnit = if (unit == MassUnit.LB) DistanceUnit.MI else DistanceUnit.KM,
-                    userName = name.trim().take(40), stepGoal = stepGoal, barKg = barKg, barLb = barLb, defaultRestS = rest,
-                )
-                base.copy(trainDays = dayset, setupDone = true, startHidden = false, trainGoal = goal ?: s.trainGoal, experience = experience ?: s.experience)
-            }
+            created = if (path == Path.Starter && p != null) container.starters.create(p, dayset.size, goal ?: TrainGoal.MUSCLE, experience ?: Experience.SOME) else null
+            saveAnswers(training = true, kit = true)
             busy = false
-            index = steps.indexOf(Step.Ready)
+            if (path == Path.Import) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { onExit(SetupExit.ImportPlan) }
+            else index = steps.indexOf(Step.Ready)
         }
     }
-    fun next() { if (index < steps.lastIndex) index++ }
     BackHandler(enabled = step != Step.Ready) { if (index > 0) index-- else if (starterOnly) onExit(SetupExit.Today) else skip() }
     BackHandler(enabled = step == Step.Ready) { onExit(SetupExit.Today) }
 
@@ -206,12 +226,16 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
                         style = StackUpTheme.type.small, color = c.ink2,
                     )
                     StackButton(
-                        if (starterOnly) "Make my routines" else "Continue", { if (starterOnly) build() else next() },
+                        if (starterOnly) "Make my routines" else "Continue", { path = Path.Starter; if (starterOnly) build() else next() },
                         Modifier.fillMaxWidth(), kind = ButtonKind.Primary, large = true, enabled = place != null && dayset.isNotEmpty() && !busy, icon = StackIcons.ArrowRight,
                     )
                     if (place == null) Text("Choose where you train to continue.", style = StackUpTheme.type.small, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    StackButton("I already have a plan (trainer or AI)", { finish(SetupExit.ImportPlan) }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
-                    if (!starterOnly) StackButton("I'll build my own routines", { skip() }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
+                    StackButton(
+                        "I already have a plan (trainer or AI)",
+                        { if (starterOnly) finish(SetupExit.ImportPlan) else { path = Path.Import; next() } },
+                        Modifier.fillMaxWidth(), kind = ButtonKind.Quiet,
+                    )
+                    if (!starterOnly) StackButton("I'll build my own routines", { path = Path.Own; next() }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
                 }
                 Step.Kit -> {
                     Hero(Mascot.BuddyAddingPlate, "Body and kit", "All optional. It fills your Body page, steps and the plate calculator.", settings.showMascots, small = true)
@@ -241,11 +265,12 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
                         listOf(60, 90, 120, 180).forEach { r -> SelectChip("%d:%02d".format(r / 60, r % 60), rest == r, { rest = r }) }
                     }
                     StackButton(
-                        if (place != null) "Make my plan" else "Finish", { build() }, Modifier.fillMaxWidth().padding(top = 4.dp),
+                        when (path) { Path.Starter -> "Make my plan"; Path.Import -> "Continue to import"; Path.Own -> "Continue" },
+                        { build() }, Modifier.fillMaxWidth().padding(top = 4.dp),
                         kind = ButtonKind.Primary, large = true, enabled = weightOk && !busy, icon = StackIcons.ArrowRight,
                     )
                     if (!weightOk) Text("Body weight: type a number like 72.5, or leave it empty.", style = StackUpTheme.type.small, color = c.less)
-                    if (busy) Text("Making your routines…", style = StackUpTheme.type.body, color = c.ink2, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    if (busy && path == Path.Starter) Text("Making your routines…", style = StackUpTheme.type.body, color = c.ink2, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
                 Step.Ready -> {
                     val made = created
@@ -253,7 +278,7 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
                     Hero(
                         Mascot.CoachCelebratingArmsUp,
                         if (made == null) "You're set" else if (who.isEmpty()) "Your plan is ready" else "Your plan is ready, $who",
-                        if (made == null) "Make a routine, or start an empty workout from Train." else "",
+                        if (made == null) "Next, build your first routine. Or start an empty workout from Train and add exercises as you go." else "",
                         settings.showMascots,
                     )
                     if (made != null) {
@@ -278,7 +303,8 @@ fun SetupScreen(settings: Settings, starterOnly: Boolean, onExit: (SetupExit) ->
                         StackButton(if (starterOnly) "Done" else "Later, show me around", { onExit(SetupExit.Today) }, Modifier.fillMaxWidth(), kind = ButtonKind.Default)
                         if (!starterOnly) StackButton("See everything StackUp can do", { onExit(SetupExit.Features) }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
                     } else {
-                        StackButton("Go to Train", { onExit(SetupExit.Today) }, Modifier.fillMaxWidth(), kind = ButtonKind.Primary, large = true)
+                        StackButton("Build my first routine", { onExit(SetupExit.NewRoutine) }, Modifier.fillMaxWidth(), kind = ButtonKind.Primary, large = true, icon = StackIcons.Plus)
+                        StackButton("Go to Train", { onExit(SetupExit.Today) }, Modifier.fillMaxWidth(), kind = ButtonKind.Default)
                     }
                 }
             }

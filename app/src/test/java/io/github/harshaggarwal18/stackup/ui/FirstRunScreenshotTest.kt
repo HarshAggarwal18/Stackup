@@ -50,6 +50,8 @@ class FirstRunScreenshotTest {
     @Before fun data() = runBlocking {
         Mascot.entries.forEach { AssetImages.load(ctx, it.path) }
         CatalogSeeder(ctx, container.database).seedIfNeeded(0)
+        // The settings store is one per process, so answers from an earlier test would leak in: start clean.
+        container.settings.update { Settings() }
         Unit
     }
 
@@ -96,11 +98,74 @@ class FirstRunScreenshotTest {
         waitText("Full body A"); capture("f5_today_after_setup")
     }
 
+    /** Regression: "I already have a plan" used to leave setup at once, skipping body and kit and dropping the answers. */
+    @Test fun importPathStillAsksDetailsThenOpensImport() {
+        set(ThemeMode.DARK) { StackUpRoot(Settings(theme = ThemeMode.DARK), {}) }
+        waitText("Hi, I'm Coach")
+        scrollClick("Kilograms (kg)"); scrollClick("Continue")
+        waitText("How do you train?")
+        scrollClick("Under a year")
+        scrollClick("I already have a plan")
+        waitText("Body and kit")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("70")
+        scrollClick("10,000")
+        compose.waitForIdle(); capture("f6_setup_import_kit")
+        scrollClick("Continue to import")
+        waitText("Get the template")
+        runBlocking {
+            val s = container.settings.settings.first()
+            assertTrue(s.setupDone)
+            assertEquals(io.github.harshaggarwal18.stackup.core.MassUnit.KG, s.massUnit)
+            assertEquals(io.github.harshaggarwal18.stackup.domain.start.Experience.SOME, s.experience)
+            assertEquals(10000, s.stepGoal)
+            assertEquals(1, container.body.measurements.first().size)
+            assertEquals("no starter routines on this path", 0, container.routines.routines.first().size)
+        }
+    }
+
+    /** Regression: "I'll build my own routines" used to skip the details too. */
+    @Test fun ownPathStillAsksDetailsThenOffersANewRoutine() {
+        set(ThemeMode.DARK) { StackUpRoot(Settings(theme = ThemeMode.DARK), {}) }
+        waitText("Hi, I'm Coach")
+        scrollClick("Continue")
+        waitText("How do you train?")
+        scrollClick("I'll build my own")
+        waitText("Body and kit")
+        scrollClick("3:00")
+        scrollClick("Continue")
+        waitText("You're set"); capture("f7_setup_own_ready")
+        runBlocking {
+            val s = container.settings.settings.first()
+            assertTrue(s.setupDone)
+            assertEquals(180, s.defaultRestS)
+            assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY), s.trainDays)
+            assertEquals(0, container.routines.routines.first().size)
+        }
+        scrollClick("Build my first routine")
+        waitText("New routine")
+    }
+
+    /** Skip on the second step keeps the units confirmed on the first. */
+    @Test fun skipKeepsConfirmedAnswers() {
+        set { StackUpRoot(Settings(), {}) }
+        waitText("Hi, I'm Coach")
+        scrollClick("Pounds (lb)"); scrollClick("Continue")
+        waitText("How do you train?")
+        click("Skip")
+        waitText("Get a starter plan")
+        runBlocking {
+            val s = container.settings.settings.first()
+            assertTrue(s.setupDone)
+            assertEquals(io.github.harshaggarwal18.stackup.core.MassUnit.LB, s.massUnit)
+            assertEquals("training answers were not confirmed", emptySet<DayOfWeek>(), s.trainDays)
+        }
+    }
+
     @Test fun skippedSetupShowsClearChoices() {
         set { StackUpRoot(Settings(), {}) }
         waitText("Hi, I'm Coach")
         click("Skip")
-        waitText("Get a starter plan"); capture("f7_today_new_user")
+        waitText("Get a starter plan"); capture("f8_today_new_user")
         runBlocking { assertTrue(container.settings.settings.first().setupDone) }
     }
 
