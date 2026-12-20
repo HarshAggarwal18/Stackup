@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 
-/** The one segmented control for every either/or choice (kg/lb, theme, ranges). */
+/** The one segmented control for every either/or choice (kg/lb, theme, ranges). [equal]: same-width segments filling the row. */
 @Composable
-fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, equal: Boolean = false) {
     val c = StackUpTheme.colors
     Row(
         modifier.clip(Dimens.pill).background(c.surface).border(Dimens.stroke, c.line, Dimens.pill).selectableGroup(),
@@ -37,6 +37,7 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
             val on = o == selected
             Box(
                 Modifier
+                    .then(if (equal) Modifier.weight(1f) else Modifier)
                     .defaultMinSize(minWidth = Dimens.touch, minHeight = Dimens.touch)
                     .then(if (on) Modifier.background(c.tealL) else Modifier)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(o) })

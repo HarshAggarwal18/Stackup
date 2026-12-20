@@ -109,7 +109,7 @@ fun BackupScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit,
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar("Backup & export", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.onBright) } }
+            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
             SectionLabel("Backup file")
             StackCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 6.dp)) {

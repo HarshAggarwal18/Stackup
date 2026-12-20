@@ -25,7 +25,7 @@ jobs:
     env:
       # Public fingerprint of the stable signing key (not a secret). Releases signed with anything else are refused,
       # because they could not update an installed StackUp.
-      EXPECTED_CERT_SHA256: 15c3c7510361ecb41dd803195c9c08f2d8ad1a0c535f28f5fec5a21dc33d0671
+      EXPECTED_CERT_SHA256: 1d0d6525eff625adce8bf0e15f9bfa7949f50b85279fe6b7f2ee2a36c2e05e09
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +49,7 @@ jobs:
           mkdir -p ~/.android
           if ! printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
              || ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "::error::The signing-key secret is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt (several thousand characters)."
+            echo "::error::The signing-key secret is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt ."
             exit 1
           fi
       - name: Test and build

@@ -185,7 +185,7 @@ private fun PhotoDialog(p: ProgressPhotoEntity, onDismiss: () -> Unit, onSave: (
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PhotoImage(p, 1400, Modifier.fillMaxWidth().heightIn(max = 380.dp).aspectRatio(p.width.toFloat() / p.height.coerceAtLeast(1)))
-                Segmented(listOf<PhotoPose?>(null) + PhotoPose.entries, pose, { if (it == null) "—" else poseName(it) }, { pose = it }, Modifier.fillMaxWidth())
+                Segmented(listOf<PhotoPose?>(null) + PhotoPose.entries, pose, { if (it == null) "—" else poseName(it) }, { pose = it }, Modifier.fillMaxWidth(), equal = true)
                 StackField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), hint = "Note (optional)", label = "Note")
                 StackButton("Delete photo", { confirm = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
             }

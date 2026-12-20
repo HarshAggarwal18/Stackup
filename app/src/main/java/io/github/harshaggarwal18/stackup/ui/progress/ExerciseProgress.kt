@@ -81,7 +81,7 @@ fun ExerciseProgress(stats: ExerciseStats, tracking: Tracking, settings: Setting
     SectionLabel("Trend")
     StackCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (metrics.size > 1) Segmented(metrics.indices.toList(), pick, { metrics[it].name }, { pick = it }, Modifier.fillMaxWidth())
+            if (metrics.size > 1) Segmented(metrics.indices.toList(), pick, { metrics[it].name }, { pick = it }, Modifier.fillMaxWidth(), equal = true)
             val prSessions = stats.prs.filter { it.kind == m.kind }.map { it.sessionId }.toSet()
             val pts = stats.sessions.takeLast(40).mapNotNull { p ->
                 m.value(p)?.let { ChartPoint(LocalDate.parse(p.localDate).format(chartDay), it.toDouble(), p.sessionId in prSessions) }

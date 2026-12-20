@@ -65,3 +65,18 @@ Not verified (needs a phone): rest notification timing, vibration/sound, Health 
 Google sign-in/Drive, release build at run time, large-font layouts of the new screens.
 Next
 - Owner: install 1.0.0, run one workout, try plan import; set up the Google Cloud project for Drive (README).
+
+## 2026-12-20 — 1.1.0 (final feature set, permanent signing key)
+Done
+- Steps: 7-day, 30-day and 12-week (average per day, Monday–Sunday) views; cache keeps 84 days.
+- Design check of the Phase C/D screens via new screenshots (`MoreScreensScreenshotTest`: progress light/dark,
+  exercise, summary light/dark, plates, body, steps, plan import, backup). Fixed: dark-mode text on tinted cards
+  (onBright → ink on *L tints, 16 places), equal-width segmented switches, duplicate equipment chip.
+- `LongHistoryTest`: 208 workouts / 3,328 sets over two years. Exercise records 19 ms, year summary 60 ms,
+  month summary 29 ms, search under 1 ms, logged list 35 ms (Robolectric, JVM).
+- Signing: releases use the owner's key (secret `DEBUG_KEYSTORE_B642`, cert SHA-256 1d0d6525…05e09); the Release
+  workflow refuses any other key. One-time reinstall from earlier test builds (file backup → reinstall → restore).
+- Version 1.1.0 (code 4); release notes in docs/releases/v1.1.0.md.
+Verified
+- `./gradlew lintDebug testDebugUnitTest` → 79 tests, 0 failures; lint clean.
+Not verified (needs a phone): as for 1.0.0.

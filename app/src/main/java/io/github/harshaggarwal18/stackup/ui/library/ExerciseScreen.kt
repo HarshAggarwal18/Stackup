@@ -113,14 +113,13 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
             }
             if (e.imageBKey != null) Muted("Start and finish positions", Modifier.padding(top = 6.dp))
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tag(Labels.group(if (e.isCustom) "custom" else e.groupKey))
-                Tag(Labels.equipment(e.equipment))
-                Tag(Labels.tracking(e.tracking))
+                listOf(Labels.group(if (e.isCustom) "custom" else e.groupKey), Labels.equipment(e.equipment), Labels.tracking(e.tracking))
+                    .distinct().forEach { Tag(it) }
             }
             if (e.caution != null) {
                 Row(Modifier.padding(top = 12.dp).fillMaxWidth().background(c.goldL, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(StackIcons.Alert, null, Modifier.size(20.dp), tint = c.onBright)
-                    Text(e.caution, Modifier.padding(start = 10.dp), style = StackUpTheme.type.bodyStrong, color = c.onBright)
+                    Icon(StackIcons.Alert, null, Modifier.size(20.dp), tint = c.ink)
+                    Text(e.caution, Modifier.padding(start = 10.dp), style = StackUpTheme.type.bodyStrong, color = c.ink)
                 }
             }
             if (ui.primary.isNotEmpty()) {

@@ -76,7 +76,9 @@ fun StepsScreen(onBack: () -> Unit) {
         onPauseOrDispose { }
     }
     val today = repo.today()
-    val days by remember(today) { repo.observe(today.minusDays(29), today) }.collectAsStateWithLifecycle(emptyList())
+    val history by remember(today) { repo.observe(today.minusDays(83), today) }.collectAsStateWithLifecycle(emptyList())
+    val days = history.filter { it.localDate >= today.minusDays(29).toString() }
+    var range by remember { mutableStateOf(StepRange.WEEK) }
     val lastFetch by repo.lastFetch.collectAsStateWithLifecycle(null)
     val byDate = days.associateBy { it.localDate }
     Column(Modifier.fillMaxSize().background(c.bg)) {
@@ -108,11 +110,29 @@ fun StepsScreen(onBack: () -> Unit) {
                         val t = byDate[today.toString()]
                         Text(t?.let { stepsText(it.steps) } ?: "No data", style = StackUpTheme.type.numberXl, color = c.ink)
                         Muted(if (t == null) "Today · no steps have reached Health Connect yet" else "steps today so far")
-                        val week = (6 downTo 0).map { today.minusDays(it.toLong()) }
-                        ColumnBars(
-                            week.map { it.dayOfWeek.name.take(1) }, week.map { byDate[it.toString()]?.steps },
-                            "Steps for the last 7 days: " + week.joinToString("; ") { d -> "${d.dayOfWeek.name.lowercase()} ${byDate[d.toString()]?.steps?.let(::stepsText) ?: "no data"}" },
-                        )
+                        io.github.harshaggarwal18.stackup.ui.components.Segmented(StepRange.entries, range, { it.label }, { range = it }, Modifier.fillMaxWidth(), equal = true)
+                        when (range) {
+                            StepRange.WEEK, StepRange.MONTH -> {
+                                val n = if (range == StepRange.WEEK) 7 else 30
+                                val span = ((n - 1) downTo 0).map { today.minusDays(it.toLong()) }
+                                ColumnBars(
+                                    span.map { if (n == 7) it.dayOfWeek.name.take(1) else if (it.dayOfMonth == 1 || it == span.first() || it.dayOfWeek == java.time.DayOfWeek.MONDAY) it.dayOfMonth.toString() else "" },
+                                    span.map { byDate[it.toString()]?.steps },
+                                    "Steps for the last $n days: " + span.joinToString("; ") { d -> "${d.dayOfMonth} ${d.month.name.lowercase().take(3)} ${byDate[d.toString()]?.steps?.let(::stepsText) ?: "no data"}" },
+                                )
+                            }
+                            StepRange.WEEKS -> {
+                                val all = history.associateBy { it.localDate }
+                                val monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                                val weeks = (11 downTo 0).map { monday.minusWeeks(it.toLong()) }
+                                val avg = weeks.map { w -> (0..6).mapNotNull { all[w.plusDays(it.toLong()).toString()]?.steps }.takeIf { it.isNotEmpty() }?.let { it.sum() / it.size } }
+                                ColumnBars(
+                                    weeks.map { if (it.dayOfMonth <= 7) it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase) else "" }, avg,
+                                    "Average daily steps per week, last 12 weeks: " + weeks.zip(avg).joinToString("; ") { (w, a) -> "week of ${w.dayOfMonth} ${w.month.name.lowercase().take(3)} ${a?.let(::stepsText) ?: "no data"}" },
+                                )
+                                Muted("Average steps per day, week by week (Monday to Sunday). Health Connect shares up to 30 days from before you connected; older weeks fill in as StackUp keeps refreshing.")
+                            }
+                        }
                         val month = days.filter { it.localDate != today.toString() }
                         Row {
                             StatBlock(if (month.isEmpty()) "—" else stepsText(month.sumOf { it.steps } / month.size), "daily average, 30 days", Modifier.weight(1f))
@@ -146,6 +166,8 @@ fun StepsScreen(onBack: () -> Unit) {
 @Composable
 private fun Info(text: String) {
     StackCard(Modifier.fillMaxWidth(), color = StackUpTheme.colors.goldL) {
-        Text(text, Modifier.padding(16.dp), style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.onBright)
+        Text(text, Modifier.padding(16.dp), style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.ink)
     }
 }
+
+private enum class StepRange(val label: String) { WEEK("7 days"), MONTH("30 days"), WEEKS("12 weeks") }

@@ -64,7 +64,7 @@ fun PlateScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             StackField(target, { target = it.take(7) }, Modifier.fillMaxWidth(), hint = "Target weight", label = "Target (${unit.symbol})", keyboard = KeyboardType.Decimal, style = StackUpTheme.type.field)
             SectionLabel("Bar")
-            Segmented(bars + 0L, bar, { if (it == 0L) "None" else milli(it) }, { b -> onChange { if (isKg) it.copy(barKg = b) else it.copy(barLb = b) } }, Modifier.fillMaxWidth())
+            Segmented(bars + 0L, bar, { if (it == 0L) "None" else milli(it) }, { b -> onChange { if (isKg) it.copy(barKg = b) else it.copy(barLb = b) } }, Modifier.fillMaxWidth(), equal = true)
             SectionLabel("Plates you have")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 all.forEach { p ->

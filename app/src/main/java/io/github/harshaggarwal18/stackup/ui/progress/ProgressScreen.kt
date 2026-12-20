@@ -123,7 +123,7 @@ fun ProgressScreen(
         )
         ScreenBody(withMascot = true) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Segmented(Period.entries, ui.period, { it.label }, vm::setPeriod, Modifier.fillMaxWidth())
+                Segmented(Period.entries, ui.period, { it.label }, vm::setPeriod, Modifier.fillMaxWidth(), equal = true)
                 val s = ui.summary
                 if (s != null) {
                     PeriodHeader(s, ui.period, ui.offset, onPrev = { vm.shift(-1) }, onNext = { vm.shift(1) })
@@ -303,7 +303,7 @@ private fun Tools(onOpenBody: () -> Unit, onOpenPhotos: () -> Unit, onOpenSteps:
 private fun ToolTile(title: String, mascot: Mascot, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit, modifier: Modifier) {
     StackCard(modifier, onClick = onClick, onClickLabel = "Open $title", color = tint) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.onBright, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+            Text(title, style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.ink, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
             io.github.harshaggarwal18.stackup.ui.components.MascotImage(mascot, 72.dp, decorative = true)
         }
     }

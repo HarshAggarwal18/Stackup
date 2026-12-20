@@ -15,12 +15,14 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - Out of scope: food/water/sleep/mood, AI coach, social, ads, payments, widgets, GPS, watch app.
 
 ## Commands (JDK 21; SDK at /opt/android-sdk via local.properties)
-- Build APK: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (debug-key signed)
+- Build APK: `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk` (signed with this machine's
+  debug key; official APKs come only from the Release workflow, signed with secret DEBUG_KEYSTORE_B642)
   or `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
 - Unit + Robolectric tests: `./gradlew testDebugUnitTest`
 - Screenshots: `./gradlew testDebugUnitTest --tests '*ScreenshotTest*' -Proborazzi.test.record=true` → `app/build/screenshots/`
 - Lint: `./gradlew lintDebug`
-- CI: `.github/workflows/android.yml` (lint, tests, APK artifact `StackUp-debug-<run>`).
+- CI: `.github/workflows/android.yml` (lint, tests, APK artifacts). Releases: `.github/workflows/release.yml`
+  (Actions → Release → Run workflow, tag `v<versionName>`; refuses APKs not signed with cert SHA-256 1d0d6525…05e09).
 
 - Rebuild the exercise seed after editing `tools/catalog/catalog_v1.txt`: `python3 tools/catalog/build_catalog.py`
   (bump VERSION in the script so installed apps re-seed).

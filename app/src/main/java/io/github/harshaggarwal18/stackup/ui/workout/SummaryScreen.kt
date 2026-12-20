@@ -78,13 +78,13 @@ fun SummaryScreen(id: String, settings: Settings, onDone: () -> Unit) {
                 StackCard(Modifier.fillMaxWidth().padding(bottom = 12.dp), color = c.goldL) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("New records", style = StackUpTheme.type.h3, color = c.onBright, modifier = Modifier.weight(1f))
+                            Text("New records", style = StackUpTheme.type.h3, color = c.ink, modifier = Modifier.weight(1f))
                             io.github.harshaggarwal18.stackup.ui.components.PrTag()
                         }
                         prs.forEach { pr ->
                             Row {
-                                Text(pr.name + " · " + pr.event.kind.title, style = StackUpTheme.type.body, color = c.onBright, modifier = Modifier.weight(1f))
-                                Text(io.github.harshaggarwal18.stackup.ui.progress.RecordFormat.value(pr.event.kind, pr.event.value, settings), style = StackUpTheme.type.bodyStrong, color = c.onBright)
+                                Text(pr.name + " · " + pr.event.kind.title, style = StackUpTheme.type.body, color = c.ink, modifier = Modifier.weight(1f))
+                                Text(io.github.harshaggarwal18.stackup.ui.progress.RecordFormat.value(pr.event.kind, pr.event.value, settings), style = StackUpTheme.type.bodyStrong, color = c.ink)
                             }
                         }
                     }

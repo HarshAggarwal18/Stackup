@@ -165,9 +165,9 @@ private fun PlanCard(plan: io.github.harshaggarwal18.stackup.data.plan.PlanState
     val item = plan.current ?: return
     StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), hero = true, color = c.goldL, onClick = onOpenPlan, onClickLabel = "Open plan") {
         Column(Modifier.padding(16.dp)) {
-            Text("NEXT IN ${plan.name.uppercase()}", style = StackUpTheme.type.label, color = c.onBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(item.title, style = StackUpTheme.type.h2, color = c.onBright, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("Day ${plan.next + 1} of ${plan.items.size}" + if (plan.round > 1) " · round ${plan.round}" else "", style = StackUpTheme.type.small, color = c.onBright)
+            Text("NEXT IN ${plan.name.uppercase()}", style = StackUpTheme.type.label, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = StackUpTheme.type.h2, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Day ${plan.next + 1} of ${plan.items.size}" + if (plan.round > 1) " · round ${plan.round}" else "", style = StackUpTheme.type.small, color = c.ink)
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (item.routineId != null) {
                     StackButton("Start", { onStart(item.routineId) }, Modifier.weight(1f), kind = ButtonKind.Primary, icon = StackIcons.Play)

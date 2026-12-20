@@ -127,7 +127,7 @@ fun ColumnBars(labels: List<String>, values: List<Long?>, description: String, m
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            labels.forEach { Text(it, style = StackUpTheme.type.small, color = c.ink2, modifier = Modifier.weight(1f), maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            labels.forEach { Text(it, style = StackUpTheme.type.small, color = c.ink2, modifier = Modifier.weight(1f), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }
     }
 }

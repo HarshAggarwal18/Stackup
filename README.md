@@ -4,7 +4,7 @@ A private, offline workout journal for Android: see what you did last time, log 
 your progress. Built for gym lifting, home workouts, yoga and Indian traditional training. No account, no ads,
 no server. Personal open-source project (Apache-2.0).
 
-Status: **version 1.0.0**: all planned features built; some need checking on a real phone (listed below).
+Status: **version 1.1.0**: all planned features built; some need checking on a real phone (listed below).
 Progress log: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Get the app on your phone
@@ -16,9 +16,9 @@ Test builds of every change:
 2. Under **Artifacts**, download `StackUp-<number>` (a zip), open it, and tap the `.apk` inside.
    `StackUp-debug-<number>` is the larger test build of the same code.
 3. Allow installs from your browser or file manager when Android asks.
-Signing: builds are signed with one fixed key only once the repository secret `DEBUG_KEYSTORE_B642` is set
-(Settings → Secrets and variables → Actions). Until then each build gets a new throwaway key, so Android refuses to
-install it over the previous one: you would have to uninstall first, which deletes the app's data.
+Signing: releases and CI builds are signed with the project's key (repository secret `DEBUG_KEYSTORE_B642`,
+certificate SHA-256 `1d0d6525…05e09`), so each release installs over the last and keeps your data.
+Test builds made before 1.1.0 used another key: back up to a file, uninstall, install 1.1.0, restore.
 
 ## What works now
 - 304 exercises with pictures (gym, home, cardio, yoga, Surya Namaskar, dand-baithak, gada, mudgar, mallakhamb,
@@ -32,7 +32,8 @@ install it over the previous one: you would have to uninstall first, which delet
   consistency, muscle sets with a front/back body map, and a plate calculator.
 - Body: body weight and measurements (waist, chest, hips, arms, thighs, calves, custom) with charts and kg/lb,
   cm/in. Progress photos kept privately inside the app, with side-by-side comparison.
-- Steps from Health Connect (Samsung Health and other apps that share steps). Read-only, steps only.
+- Steps from Health Connect (Samsung Health and other apps that share steps), 7-day, 30-day and 12-week views.
+  Read-only, steps only.
 - Import a plan: Excel template + AI instructions → import → routines and "Next in your plan".
   See [docs/PLAN_IMPORT.md](docs/PLAN_IMPORT.md). Export your routines to the same Excel format.
 - Your data: backup and restore to a file (photos optional), CSV export, optional Google Drive backup.

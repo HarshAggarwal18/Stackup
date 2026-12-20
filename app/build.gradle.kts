@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.harshaggarwal18.stackup"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 4
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -26,7 +26,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Personal sideloaded app: sign with the same key as the debug builds, so it installs over them and keeps data.
+            // Personal sideloaded app: signed with the machine's debug key. Official releases are built by CI with the
+            // repository's key (secret DEBUG_KEYSTORE_B642), so they update each other and keep data.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

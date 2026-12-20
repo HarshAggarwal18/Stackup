@@ -132,12 +132,12 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar("Import a plan", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.onBright) } }
+            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
             active?.let { a ->
                 StackCard(Modifier.fillMaxWidth(), color = c.tealL) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Following “${a.name}”", style = StackUpTheme.type.h3, color = c.onBright)
-                        Text("Next: ${a.current?.title ?: "—"} (day ${a.next + 1} of ${a.items.size}, round ${a.round})", style = StackUpTheme.type.body, color = c.onBright)
+                        Text("Following “${a.name}”", style = StackUpTheme.type.h3, color = c.ink)
+                        Text("Next: ${a.current?.title ?: "—"} (day ${a.next + 1} of ${a.items.size}, round ${a.round})", style = StackUpTheme.type.body, color = c.ink)
                         StackButton("Stop following this plan", { confirmStop = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Default)
                     }
                 }
@@ -214,8 +214,8 @@ private fun Preview(p: ParsedPlan, settings: Settings, matches: MutableMap<Strin
     val warnings = p.issues.filter { !it.error }
     if (errors.isNotEmpty()) StackCard(Modifier.fillMaxWidth(), color = c.coralL) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Fix these first (${errors.size})", style = StackUpTheme.type.h3, color = c.onBright)
-            errors.take(30).forEach { Text((if (it.row > 0) "Row ${it.row}: " else "") + it.message, style = StackUpTheme.type.small, color = c.onBright) }
+            Text("Fix these first (${errors.size})", style = StackUpTheme.type.h3, color = c.ink)
+            errors.take(30).forEach { Text((if (it.row > 0) "Row ${it.row}: " else "") + it.message, style = StackUpTheme.type.small, color = c.ink) }
         }
     }
     if (warnings.isNotEmpty()) StackCard(Modifier.fillMaxWidth()) {
