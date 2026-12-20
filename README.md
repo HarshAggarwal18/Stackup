@@ -17,8 +17,7 @@ Test builds of every change:
    `StackUp-debug-<number>` is the larger test build of the same code.
 3. Allow installs from your browser or file manager when Android asks.
 Signing: releases and CI builds are signed with the project's key (repository secret `DEBUG_KEYSTORE_B642`,
-certificate SHA-256 `1d0d6525…05e09`), so each release installs over the last and keeps your data.
-Test builds made before 1.1.0 used another key: back up to a file, uninstall, install 1.1.0, restore.
+certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last and keeps your data.
 
 ## What works now
 - 304 exercises with pictures (gym, home, cardio, yoga, Surya Namaskar, dand-baithak, gada, mudgar, mallakhamb,

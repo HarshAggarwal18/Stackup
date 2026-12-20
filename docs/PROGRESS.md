@@ -74,8 +74,10 @@ Done
   (onBright → ink on *L tints, 16 places), equal-width segmented switches, duplicate equipment chip.
 - `LongHistoryTest`: 208 workouts / 3,328 sets over two years. Exercise records 19 ms, year summary 60 ms,
   month summary 29 ms, search under 1 ms, logged list 35 ms (Robolectric, JVM).
-- Signing: releases use the owner's key (secret `DEBUG_KEYSTORE_B642`, cert SHA-256 1d0d6525…05e09); the Release
-  workflow refuses any other key. One-time reinstall from earlier test builds (file backup → reinstall → restore).
+- Signing: CI decodes secret `DEBUG_KEYSTORE_B642` to a file and passes it in STACKUP_KEYSTORE (AGP on the runner
+  ignored ~/.android/debug.keystore and made random keys: 1d0d6525…, 946feb48…). The secret holds the original key,
+  cert SHA-256 15c3c751…3d0671, so 1.1.0 updates 0.2.0/1.0.0 in place. Release checks APK cert == secret's cert;
+  optional pin via repository variable STACKUP_CERT_SHA256.
 - Version 1.1.0 (code 4); release notes in docs/releases/v1.1.0.md.
 Verified
 - `./gradlew lintDebug testDebugUnitTest` → 79 tests, 0 failures; lint clean.

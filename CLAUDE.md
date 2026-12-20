@@ -22,7 +22,7 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 - Screenshots: `./gradlew testDebugUnitTest --tests '*ScreenshotTest*' -Proborazzi.test.record=true` → `app/build/screenshots/`
 - Lint: `./gradlew lintDebug`
 - CI: `.github/workflows/android.yml` (lint, tests, APK artifacts). Releases: `.github/workflows/release.yml`
-  (Actions → Release → Run workflow, tag `v<versionName>`; refuses APKs not signed with cert SHA-256 1d0d6525…05e09).
+  (Actions → Release → Run workflow, tag `v<versionName>`; signs from STACKUP_KEYSTORE and refuses APKs not signed with the secret's key, cert SHA-256 15c3c751…3d0671).
 
 - Rebuild the exercise seed after editing `tools/catalog/catalog_v1.txt`: `python3 tools/catalog/build_catalog.py`
   (bump VERSION in the script so installed apps re-seed).
