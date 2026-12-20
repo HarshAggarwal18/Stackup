@@ -30,17 +30,13 @@ jobs:
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B642 || secrets.DEBUG_KEYSTORE_B64 }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
-            mkdir -p ~/.android
-            if printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
-               && keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-              echo "Signed with the repository's stable key: installs update the previous version."
-            else
-              rm -f ~/.android/debug.keystore
-              echo "::warning::DEBUG_KEYSTORE_B64 is set but is not the signing key (it must be the whole text of DEBUG_KEYSTORE_B64.txt). Using a throwaway key."
-            fi
+          KS="$RUNNER_TEMP/stackup.keystore"
+          if [ -n "$DEBUG_KEYSTORE_B64" ] && printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$KS" 2>/dev/null \
+             && keytool -list -keystore "$KS" -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "STACKUP_KEYSTORE=$KS" >> "$GITHUB_ENV"
+            echo "Signed with the project key: $(keytool -list -v -keystore "$KS" -storepass android -alias androiddebugkey | sed -n 's/.*SHA256: //p' | head -1)"
           else
-            echo "::warning::DEBUG_KEYSTORE_B64 secret missing: this APK uses a throwaway key and cannot update an earlier install."
+            echo "::warning::No valid DEBUG_KEYSTORE_B642 secret: this APK uses a throwaway key and cannot update an installed StackUp."
           fi
       - name: Lint, unit tests, build
         run: ./gradlew --stacktrace lintDebug testDebugUnitTest assembleDebug assembleRelease -Proborazzi.test.record=true

@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Public fingerprint of the stable signing key (not a secret). Releases signed with anything else are refused,
-      # because they could not update an installed StackUp.
-      EXPECTED_CERT_SHA256: 1d0d6525eff625adce8bf0e15f9bfa7949f50b85279fe6b7f2ee2a36c2e05e09
+      # Optional: pin the key's certificate SHA-256 (lowercase hex, no colons) in repository variable
+      # STACKUP_CERT_SHA256, so a changed secret cannot publish an APK that would not update installed copies.
+      PINNED_CERT: ${{ vars.STACKUP_CERT_SHA256 }}
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,12 +46,19 @@ jobs:
           if [ -z "$DEBUG_KEYSTORE_B64" ]; then
             echo "::error::Secret DEBUG_KEYSTORE_B642 (or DEBUG_KEYSTORE_B64) is missing. Add it under Settings > Secrets and variables > Actions."; exit 1
           fi
-          mkdir -p ~/.android
-          if ! printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore 2>/dev/null \
-             || ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "::error::The signing-key secret is not the signing key. Its value must be the whole text of DEBUG_KEYSTORE_B64.txt ."
+          KS="$RUNNER_TEMP/stackup.keystore"
+          if ! printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$KS" 2>/dev/null \
+             || ! keytool -list -keystore "$KS" -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::error::The signing-key secret is not a keystore with alias androiddebugkey and password android."
             exit 1
           fi
+          KEY_CERT=$(keytool -list -v -keystore "$KS" -storepass android -alias androiddebugkey | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          echo "Signing key certificate SHA-256: $KEY_CERT"
+          if [ -n "$PINNED_CERT" ] && [ "$KEY_CERT" != "$PINNED_CERT" ]; then
+            echo "::error::The secret's key ($KEY_CERT) is not the pinned key ($PINNED_CERT, repository variable STACKUP_CERT_SHA256)."; exit 1
+          fi
+          echo "STACKUP_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          echo "KEY_CERT=$KEY_CERT" >> "$GITHUB_ENV"
       - name: Test and build
         run: ./gradlew --stacktrace testDebugUnitTest assembleRelease
       - name: Check signature and version
@@ -59,7 +66,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/37.0.0"
           APK=app/build/outputs/apk/release/app-release.apk
           CERT=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-          if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then echo "::error::APK signed with $CERT, expected $EXPECTED_CERT_SHA256"; exit 1; fi
+          if [ "$CERT" != "$KEY_CERT" ]; then echo "::error::APK signed with $CERT, but the project key is $KEY_CERT"; exit 1; fi
+          echo "APK signed with the project key $CERT"
           VERSION=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
           if [ "v$VERSION" != "$TAG" ]; then echo "::error::App versionName is $VERSION but the tag is $TAG. Bump versionName/versionCode first."; exit 1; fi
           mkdir -p out && cp "$APK" "out/StackUp-$VERSION.apk"

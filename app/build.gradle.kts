@@ -22,13 +22,29 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The project's signing key. CI decodes secret DEBUG_KEYSTORE_B642 to a file and passes its path in
+    // STACKUP_KEYSTORE; without it (local builds) the machine's debug key is used.
+    val stackupKeystore = System.getenv("STACKUP_KEYSTORE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (stackupKeystore != null) {
+            create("stackup") {
+                storeFile = file(stackupKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (stackupKeystore != null) signingConfig = signingConfigs.getByName("stackup")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Personal sideloaded app: signed with the machine's debug key. Official releases are built by CI with the
-            // repository's key (secret DEBUG_KEYSTORE_B642), so they update each other and keep data.
-            signingConfig = signingConfigs.getByName("debug")
+            // Personal sideloaded app: no Play Store key. Official releases use the project key (see above).
+            signingConfig = signingConfigs.getByName(if (stackupKeystore != null) "stackup" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
