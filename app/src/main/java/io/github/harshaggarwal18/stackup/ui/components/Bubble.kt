@@ -31,14 +31,8 @@ fun Bubble(text: AnnotatedString, modifier: Modifier = Modifier, tail: TailSide 
             .drawBehind {
                 val stroke = Dimens.stroke.toPx()
                 val r = 18.dp.toPx()
-                val shadow = 3.dp.toPx()
                 val inset = stroke / 2
-                // shadow, body, border
-                translate(top = shadow) {
-                    drawRoundRect(c.shadow, Offset(0f, 0f), size, CornerRadius(r, r))
-                }
-                drawRoundRect(c.surface, Offset.Zero, size, CornerRadius(r, r))
-                drawRoundRect(c.line, Offset(inset, inset), Size(size.width - stroke, size.height - stroke), CornerRadius(r, r), style = Stroke(stroke))
+                drawRoundRect(c.surface2, Offset.Zero, size, CornerRadius(r, r))
                 if (tail != TailSide.None) {
                     val t = 10.dp.toPx()
                     val y = size.height - 18.dp.toPx()
@@ -49,8 +43,7 @@ fun Bubble(text: AnnotatedString, modifier: Modifier = Modifier, tail: TailSide 
                         lineTo(x + dir * t, y)
                         lineTo(x, y + t)
                     }
-                    drawPath(p, c.surface)
-                    drawPath(p, c.line, style = Stroke(stroke))
+                    drawPath(p, c.surface2)
                 }
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),

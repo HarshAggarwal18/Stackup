@@ -21,7 +21,7 @@ fun SettingsAction(onOpenSettings: () -> Unit) =
 fun ScreenBody(withMascot: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = if (withMascot) 26.dp else 16.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
         content = content,
     )
 }

@@ -37,7 +37,7 @@ import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 data class ChartPoint(val label: String, val value: Double, val highlight: Boolean = false)
 
 /**
- * A plain line chart of real logged values. Gold dots mark records. The y range is padded around the data
+ * A plain line chart of real logged values. Filled dots mark records. The y range is padded around the data
  * (it does not start at zero) and the first, best and last values are written out for screen readers.
  */
 @Composable
@@ -67,15 +67,15 @@ fun LineChart(points: List<ChartPoint>, format: (Double) -> String, description:
             fun y(v: Double) = (h - ((v - lo) / (hi - lo) * h)).toFloat()
             for (k in 0..3) {
                 val gy = h * k / 3f
-                drawLine(c.soft, Offset(0f, gy), Offset(w, gy), strokeWidth = 2f)
+                drawLine(c.line, Offset(0f, gy), Offset(w, gy), strokeWidth = 1.dp.toPx())
             }
             val path = Path()
             points.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(i), y(p.value)) else path.lineTo(x(i), y(p.value)) }
-            drawPath(path, c.teal, style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, c.up, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             points.forEachIndexed { i, p ->
-                val r = if (p.highlight) 11f else 7f
-                drawCircle(c.ink, r + 3f, Offset(x(i), y(p.value)))
-                drawCircle(if (p.highlight) c.gold else c.surface, r, Offset(x(i), y(p.value)))
+                val r = if (p.highlight) 5.dp.toPx() else 4.dp.toPx()
+                drawCircle(c.surface, r + 2.dp.toPx(), Offset(x(i), y(p.value)))
+                drawCircle(c.up, r, Offset(x(i), y(p.value)), style = if (p.highlight) androidx.compose.ui.graphics.drawscope.Fill else Stroke(2.dp.toPx()))
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -90,15 +90,15 @@ fun LineChart(points: List<ChartPoint>, format: (Double) -> String, description:
 
 /** A labelled horizontal bar with the number written out, so the value never depends on colour. */
 @Composable
-fun BarRow(label: String, value: Int, max: Int, valueText: String = value.toString(), color: Color = StackUpTheme.colors.teal, modifier: Modifier = Modifier) {
+fun BarRow(label: String, value: Int, max: Int, valueText: String = value.toString(), color: Color = StackUpTheme.colors.info, modifier: Modifier = Modifier) {
     val c = StackUpTheme.colors
-    Row(modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = StackUpTheme.type.small, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(104.dp))
-        Box(Modifier.weight(1f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(c.soft)) {
+        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.surface2)) {
             val f = if (max <= 0) 0f else (value.toFloat() / max).coerceIn(0f, 1f)
-            if (f > 0f) Box(Modifier.fillMaxWidth(f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(color))
+            if (f > 0f) Box(Modifier.fillMaxWidth(f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(color))
         }
-        Text(valueText, style = StackUpTheme.type.bodyStrong, color = c.ink, modifier = Modifier.padding(start = 8.dp).width(52.dp))
+        Text(valueText, style = StackUpTheme.type.numberS, color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.padding(start = 8.dp).width(44.dp))
     }
 }
 
@@ -115,15 +115,15 @@ fun ColumnBars(labels: List<String>, values: List<Long?>, description: String, m
             values.forEachIndexed { i, v ->
                 val left = i * slot + (slot - bw) / 2
                 if (v == null) {
-                    drawLine(c.line, Offset(left, size.height - 2f), Offset(left + bw, size.height - 2f), strokeWidth = 4f)
+                    drawLine(c.outline, Offset(left, size.height - 2f), Offset(left + bw, size.height - 2f), strokeWidth = 2.dp.toPx())
                 } else {
-                    val bh = (v.toFloat() / max * size.height).coerceAtLeast(4f)
-                    drawRoundRect(if (i == values.lastIndex) c.coral else c.teal, Offset(left, size.height - bh), Size(bw, bh), CornerRadius(10f, 10f))
+                    val bh = (v.toFloat() / max * size.height).coerceAtLeast(3.dp.toPx())
+                    drawRoundRect(if (i == values.lastIndex) c.ink else c.info, Offset(left, size.height - bh), Size(bw, bh), CornerRadius(4.dp.toPx(), 4.dp.toPx()))
                 }
             }
             goal?.let {
                 val gy = size.height - it.toFloat() / max * size.height
-                drawLine(c.ink2, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 3f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+                drawLine(c.ink2, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -138,7 +138,7 @@ fun muscleLevel(sets: Int) = when { sets <= 0 -> 0; sets <= 3 -> 1; sets <= 6 ->
 @Composable
 private fun levelColor(level: Int): Color {
     val c = StackUpTheme.colors
-    return when (level) { 0 -> c.soft; 1 -> c.teal.copy(alpha = 0.3f); 2 -> c.teal.copy(alpha = 0.55f); 3 -> c.teal.copy(alpha = 0.8f); else -> c.tealD }
+    return when (level) { 0 -> c.surface2; 1 -> c.info.copy(alpha = 0.3f); 2 -> c.info.copy(alpha = 0.55f); 3 -> c.info.copy(alpha = 0.8f); else -> c.info }
 }
 
 /**
@@ -155,11 +155,11 @@ fun BodyMap(primary: Map<Muscle, Int>, modifier: Modifier = Modifier) {
     Column(modifier.semantics { contentDescription = a11y }, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.size(width = 112.dp, height = 220.dp)) { drawFigure(c.surface2, c.ink, fills, front = true) }
+                Canvas(Modifier.size(width = 112.dp, height = 220.dp)) { drawFigure(c.surface2, c.outline, fills, front = true) }
                 Text("Front", style = StackUpTheme.type.small, color = c.ink2)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.size(width = 112.dp, height = 220.dp)) { drawFigure(c.surface2, c.ink, fills, front = false) }
+                Canvas(Modifier.size(width = 112.dp, height = 220.dp)) { drawFigure(c.surface2, c.outline, fills, front = false) }
                 Text("Back", style = StackUpTheme.type.small, color = c.ink2)
             }
         }

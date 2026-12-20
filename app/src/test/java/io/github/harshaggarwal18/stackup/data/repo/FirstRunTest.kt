@@ -71,6 +71,33 @@ class FirstRunTest {
         assertEquals(3, StarterPlans.forPlace(TrainPlace.BODYWEIGHT, 5).routines.size)
     }
 
+    @Test fun goalShapesWeightedRepRangesOnly() {
+        val gym = StarterPlans.forPlace(TrainPlace.GYM, 3, io.github.harshaggarwal18.stackup.domain.start.TrainGoal.STRENGTH)
+        val first = gym.routines.first().exercises.first() // 6-10 by default
+        assertEquals(4, first.repsMin); assertEquals(8, first.repsMax)
+        val general = StarterPlans.forPlace(TrainPlace.GYM, 3, io.github.harshaggarwal18.stackup.domain.start.TrainGoal.GENERAL).routines.first().exercises.first()
+        assertEquals(8, general.repsMin); assertEquals(13, general.repsMax)
+        // Holds keep their seconds, and bodyweight plans keep their ranges whatever the goal.
+        assertTrue(gym.routines.flatMap { it.exercises }.filter { it.seconds != null }.all { it.repsMin == null })
+        assertEquals(StarterPlans.forPlace(TrainPlace.BODYWEIGHT, 3), StarterPlans.forPlace(TrainPlace.BODYWEIGHT, 3, io.github.harshaggarwal18.stackup.domain.start.TrainGoal.STRENGTH))
+        // Every range stays valid: at least 3 reps, max above min.
+        io.github.harshaggarwal18.stackup.domain.start.TrainGoal.entries.forEach { g ->
+            StarterPlans.forPlace(TrainPlace.GYM, 5, g).routines.flatMap { it.exercises }.filter { it.repsMin != null }.forEach {
+                assertTrue(it.repsMin!! >= 3 && it.repsMax!! > it.repsMin)
+            }
+        }
+    }
+
+    @Test fun experienceShapesSetCounts() {
+        val new = StarterPlans.forPlace(TrainPlace.GYM, 3, experience = io.github.harshaggarwal18.stackup.domain.start.Experience.NEW)
+        assertTrue(new.routines.flatMap { it.exercises }.all { it.sets <= 2 })
+        val years = StarterPlans.forPlace(TrainPlace.GYM, 3, experience = io.github.harshaggarwal18.stackup.domain.start.Experience.YEARS).routines.first().exercises
+        val base = StarterPlans.forPlace(TrainPlace.GYM, 3).routines.first().exercises
+        assertEquals(base[0].sets + 1, years[0].sets)
+        assertEquals(base[1].sets + 1, years[1].sets)
+        assertEquals(base[2].sets, years[2].sets)
+    }
+
     @Test fun starterCreatesRoutinesAndFollowsThePlan() = runTest {
         val routines = RoutineRepository(db, time)
         val plans = PlanRepository(context, db, ExerciseRepository(db, time), routines)
@@ -95,13 +122,22 @@ class FirstRunTest {
 
     @Test fun setupSettingsRoundTrip() = runTest {
         val store = (context as StackUpApp).container.settings
-        store.update { it.copy(userName = "  Asha  ", setupDone = true, trainDays = setOf(DayOfWeek.FRIDAY, DayOfWeek.MONDAY), seenTips = setOf("workout", "BAD,tip"), startHidden = true) }
+        store.update {
+            it.copy(
+                userName = "  Asha  ", setupDone = true, trainDays = setOf(DayOfWeek.FRIDAY, DayOfWeek.MONDAY), seenTips = setOf("workout", "BAD,tip"), startHidden = true,
+                trainGoal = io.github.harshaggarwal18.stackup.domain.start.TrainGoal.STRENGTH, experience = io.github.harshaggarwal18.stackup.domain.start.Experience.YEARS,
+            )
+        }
         val s = store.settings.first()
         assertEquals("Asha", s.userName)
         assertTrue(s.setupDone)
         assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), s.trainDays)
         assertEquals("only safe tip keys are kept", setOf("workout"), s.seenTips)
         assertTrue(s.startHidden)
+        assertEquals(io.github.harshaggarwal18.stackup.domain.start.TrainGoal.STRENGTH, s.trainGoal)
+        assertEquals(io.github.harshaggarwal18.stackup.domain.start.Experience.YEARS, s.experience)
+        store.update { it.copy(trainGoal = null) }
+        assertEquals("cleared answers read back as not asked", null, store.settings.first().trainGoal)
     }
 
     @Test fun exactlyOneLauncherIconIsOn() {

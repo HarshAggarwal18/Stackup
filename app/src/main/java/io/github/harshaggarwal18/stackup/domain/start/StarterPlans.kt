@@ -10,6 +10,20 @@ enum class TrainPlace(val title: String, val note: String) {
     YOGA("Yoga and mobility", "Surya Namaskar, asanas and stretches"),
 }
 
+/** What the person mostly wants; picks the starting rep ranges. Labels only, not a prescription. */
+enum class TrainGoal(val title: String, val note: String) {
+    STRENGTH("Strength", "Heavier weights, fewer reps"),
+    MUSCLE("Muscle", "Moderate weights, about 8 to 12 reps"),
+    GENERAL("General fitness", "Lighter weights, more reps"),
+}
+
+/** How long the person has trained; picks how many sets the starter routines begin with. */
+enum class Experience(val title: String, val note: String) {
+    NEW("New to this", "2 sets of each to start"),
+    SOME("Under a year", "3 sets of each"),
+    YEARS("A year or more", "An extra set on the first two lifts"),
+}
+
 /** One exercise in a starter routine: [sets] of [repsMin]–[repsMax] reps, or of [seconds] for holds. */
 data class StarterExercise(val id: String, val sets: Int, val repsMin: Int? = null, val repsMax: Int? = null, val seconds: Int? = null)
 
@@ -87,8 +101,35 @@ object StarterPlans {
         hold("YO08", 30, 2), hold("YO12", 30, 2), hold("YO15", 30, 2), hold("YO13", 30, 2), hold("YO07", 60, 1),
     ))
 
-    /** Starter plan for [place] and [daysPerWeek] training days. Full body for 2–3 days, splits for more. */
-    fun forPlace(place: TrainPlace, daysPerWeek: Int): StarterPlan = when (place) {
+    /**
+     * Starter plan for [place] and [daysPerWeek] training days (full body for 2–3 days, splits for more),
+     * with rep ranges from [goal] and set counts from [experience]. Goal changes only weighted plans (gym, dumbbells);
+     * holds and bodyweight or yoga ranges stay as they are.
+     */
+    fun forPlace(place: TrainPlace, daysPerWeek: Int, goal: TrainGoal = TrainGoal.MUSCLE, experience: Experience = Experience.SOME): StarterPlan =
+        tailor(base(place, daysPerWeek), place, goal, experience)
+
+    internal fun tailor(plan: StarterPlan, place: TrainPlace, goal: TrainGoal, experience: Experience): StarterPlan {
+        val weighted = place == TrainPlace.GYM || place == TrainPlace.DUMBBELLS
+        return plan.copy(routines = plan.routines.map { r ->
+            r.copy(exercises = r.exercises.mapIndexed { i, e ->
+                var x = e
+                if (weighted && e.repsMin != null && e.repsMax != null) x = when (goal) {
+                    TrainGoal.STRENGTH -> { val lo = (e.repsMin - 2).coerceAtLeast(3); x.copy(repsMin = lo, repsMax = (e.repsMax - 2).coerceAtLeast(lo + 1)) }
+                    TrainGoal.MUSCLE -> x
+                    TrainGoal.GENERAL -> x.copy(repsMin = e.repsMin + 2, repsMax = e.repsMax + 3)
+                }
+                x = when (experience) {
+                    Experience.NEW -> x.copy(sets = x.sets.coerceAtMost(2))
+                    Experience.SOME -> x
+                    Experience.YEARS -> if (weighted && i < 2 && x.seconds == null) x.copy(sets = x.sets + 1) else x
+                }
+                x
+            })
+        })
+    }
+
+    private fun base(place: TrainPlace, daysPerWeek: Int): StarterPlan = when (place) {
         TrainPlace.GYM -> when {
             daysPerWeek <= 3 -> StarterPlan("Gym full body", listOf(gymFullA, gymFullB))
             daysPerWeek == 4 -> StarterPlan("Gym upper and lower", listOf(gymUpperA, gymLowerA, gymUpperB, gymLowerB))

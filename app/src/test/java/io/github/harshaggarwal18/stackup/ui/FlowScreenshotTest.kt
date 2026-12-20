@@ -25,7 +25,7 @@ import io.github.harshaggarwal18.stackup.ui.components.AssetImages
 import io.github.harshaggarwal18.stackup.ui.components.Mascot
 import io.github.harshaggarwal18.stackup.ui.history.HistoryScreen
 import io.github.harshaggarwal18.stackup.ui.library.LibraryScreen
-import io.github.harshaggarwal18.stackup.ui.routines.RoutinesScreen
+import io.github.harshaggarwal18.stackup.ui.routines.RoutinesPane
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 import io.github.harshaggarwal18.stackup.ui.theme.ThemeMode
 import io.github.harshaggarwal18.stackup.ui.workout.WorkoutScreen
@@ -96,10 +96,18 @@ class FlowScreenshotTest {
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
-    @Test fun today() = shot("b_today", waitFor = "Desi strength") { StackUpRoot(Settings(setupDone = true), {}) }
+    @Test fun today() = shot("b_today", waitFor = "Resume workout") { StackUpRoot(Settings(setupDone = true), {}) }
     @Test fun workout() = shot("b_workout", waitFor = "Barbell Bench Press") { WorkoutScreen(activeId, Settings(), null, {}, {}, {}, {}, {}, {}) }
     @Test fun workoutDark() = shot("b_workout_dark", ThemeMode.DARK, "Barbell Bench Press") { WorkoutScreen(activeId, Settings(theme = ThemeMode.DARK), null, {}, {}, {}, {}, {}, {}) }
-    @Test fun routines() = shot("b_routines", waitFor = "Desi strength") { RoutinesScreen({}, {}, {}, {}) }
+    @Test fun workoutLog() {
+        runBlocking { (ApplicationProvider.getApplicationContext<Context>() as StackUpApp).container.restTimer.skip() }
+        shot("b_workout_log", ThemeMode.DARK, "Log ") { WorkoutScreen(activeId, Settings(theme = ThemeMode.DARK), null, {}, {}, {}, {}, {}, {}) }
+    }
+    @Test fun summary() {
+        runBlocking { (ApplicationProvider.getApplicationContext<Context>() as StackUpApp).container.workouts.finish(activeId) }
+        shot("b_summary_dark", ThemeMode.DARK, "against last time") { io.github.harshaggarwal18.stackup.ui.workout.SummaryScreen(activeId, Settings(theme = ThemeMode.DARK)) {} }
+    }
+    @Test fun routines() = shot("b_routines", waitFor = "Desi strength") { RoutinesPane({}, {}, {}, {}, {}) }
     @Test fun library() = shot("b_library", waitFor = "Barbell Bench Press") { LibraryScreen(true, {}, {}, {}, {}) }
-    @Test fun history() = shot("b_history", waitFor = "Pull-Up") { HistoryScreen({}, {}) }
+    @Test fun history() = shot("b_history", waitFor = "Pull-Up") { HistoryScreen("", {}, {}) }
 }

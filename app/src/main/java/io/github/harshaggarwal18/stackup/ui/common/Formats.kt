@@ -70,8 +70,8 @@ object Fmt {
         Tracking.WEIGHT_REPS -> "${mass(s.loadMg, unit, s)} × ${s.reps ?: "–"}"
         Tracking.BODYWEIGHT_REPS -> (s.loadMg?.takeIf { it > 0 }?.let { "+${mass(it, unit, s)} × " } ?: "") + "${s.reps ?: "–"} reps"
         Tracking.ASSISTED_REPS -> "−${mass(s.assistMg, unit, s)} × ${s.reps ?: "–"}"
-        Tracking.DURATION -> (s.loadMg?.takeIf { it > 0 }?.let { "+${mass(it, unit, s)} · " } ?: "") + duration(s.durationMs)
-        Tracking.DISTANCE_DURATION -> "${distance(s.distanceMm, dist)} ${distanceSymbol(dist)} · ${duration(s.durationMs)}"
+        Tracking.DURATION -> (s.loadMg?.takeIf { it > 0 }?.let { "+${mass(it, unit, s)}, " } ?: "") + duration(s.durationMs)
+        Tracking.DISTANCE_DURATION -> "${distance(s.distanceMm, dist)} ${distanceSymbol(dist)}, ${duration(s.durationMs)}"
         Tracking.DISTANCE -> "${distance(s.distanceMm, DistanceUnit.M)} m"
         Tracking.REPS_ONLY -> "${s.reps ?: "–"}"
     }

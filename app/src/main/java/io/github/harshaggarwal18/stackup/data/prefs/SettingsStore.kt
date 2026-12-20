@@ -20,7 +20,7 @@ data class Settings(
     val massUnit: MassUnit = MassUnit.KG,
     val lengthUnit: LengthUnit = LengthUnit.CM,
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.DARK,
     val defaultRestS: Int = 120,
     val restSound: Boolean = true,
     val restVibrate: Boolean = true,
@@ -44,6 +44,9 @@ data class Settings(
     val seenTips: Set<String> = emptySet(),
     /** The getting-started card on Today was hidden. */
     val startHidden: Boolean = false,
+    /** Answers from setup; null = not asked or skipped. Used for starter routines only. */
+    val trainGoal: io.github.harshaggarwal18.stackup.domain.start.TrainGoal? = null,
+    val experience: io.github.harshaggarwal18.stackup.domain.start.Experience? = null,
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -73,6 +76,8 @@ class SettingsStore(context: Context) {
         val trainDays = stringPreferencesKey("train_days")
         val seenTips = stringPreferencesKey("seen_tips")
         val startHidden = booleanPreferencesKey("start_hidden")
+        val goal = stringPreferencesKey("train_goal")
+        val experience = stringPreferencesKey("experience")
     }
 
     val settings: Flow<Settings> = store.data.map(::read)
@@ -102,6 +107,8 @@ class SettingsStore(context: Context) {
             trainDays = p[Keys.trainDays]?.split(',')?.mapNotNull { n -> java.time.DayOfWeek.entries.firstOrNull { it.name == n } }?.toSet() ?: d.trainDays,
             seenTips = p[Keys.seenTips]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: d.seenTips,
             startHidden = p[Keys.startHidden] ?: d.startHidden,
+            trainGoal = p[Keys.goal]?.let { r -> io.github.harshaggarwal18.stackup.domain.start.TrainGoal.entries.firstOrNull { it.name == r } },
+            experience = p[Keys.experience]?.let { r -> io.github.harshaggarwal18.stackup.domain.start.Experience.entries.firstOrNull { it.name == r } },
         )
     }
 
@@ -127,6 +134,8 @@ class SettingsStore(context: Context) {
             p[Keys.trainDays] = n.trainDays.sorted().joinToString(",") { it.name }
             p[Keys.seenTips] = n.seenTips.filter { it.matches(Regex("[a-z_]{1,30}")) }.sorted().joinToString(",")
             p[Keys.startHidden] = n.startHidden
+            n.trainGoal?.let { p[Keys.goal] = it.name } ?: p.remove(Keys.goal)
+            n.experience?.let { p[Keys.experience] = it.name } ?: p.remove(Keys.experience)
         }
     }
 

@@ -82,9 +82,10 @@ class AppContainer(context: Context) {
     fun seedCatalog() {
         scope.launch {
             runCatching { CatalogSeeder(appContext, database).seedIfNeeded(time.nowMillis()) }
-            _catalogReady.value = true
             runCatching { body.cleanOrphanPhotos() }
             java.io.File(appContext.cacheDir, "restore").deleteRecursively()
+            // Last, so "ready" also means start-up housekeeping is done (a quick directory listing).
+            _catalogReady.value = true
         }
     }
 }

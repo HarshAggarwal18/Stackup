@@ -109,7 +109,7 @@ fun BackupScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit,
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar("Backup & export", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
+            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.surface2) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
             SectionLabel("Backup file")
             StackCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 6.dp)) {
@@ -197,7 +197,7 @@ private fun RestoreDialog(content: BackupContent, onDismiss: () -> Unit, onResto
                 } else {
                     val made = if (content.createdAt > 0) Fmt.day(Instant.ofEpochMilli(content.createdAt).atZone(ZoneId.systemDefault()).toLocalDate().toString()) else "unknown date"
                     Text("Made on $made by StackUp ${content.appVersion}.", style = StackUpTheme.type.body, color = c.ink)
-                    Muted("${content.count("session")} workouts · ${content.count("routine")} routines · ${content.count("measurement")} body entries · ${content.count("exercise")} custom exercises · ${content.photos.size} photos")
+                    Muted("${content.count("session")} workouts, ${content.count("routine")} routines, ${content.count("measurement")} body entries, ${content.count("exercise")} custom exercises, ${content.photos.size} photos")
                     Muted("Add: keeps what is on this phone and adds anything new from the backup.\nReplace: makes this phone exactly like the backup.")
                 }
             }

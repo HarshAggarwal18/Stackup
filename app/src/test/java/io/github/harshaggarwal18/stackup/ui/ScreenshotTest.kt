@@ -33,7 +33,7 @@ class ScreenshotTest {
     }
 
     private fun shot(name: String, theme: ThemeMode) {
-        compose.setContent { StackUpTheme(theme) { StackUpRoot(Settings(theme = theme), {}) } }
+        compose.setContent { StackUpTheme(theme) { StackUpRoot(Settings(theme = theme, setupDone = true), {}) } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }

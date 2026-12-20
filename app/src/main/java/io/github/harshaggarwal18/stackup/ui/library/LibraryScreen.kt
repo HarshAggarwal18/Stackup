@@ -70,7 +70,7 @@ data class LibraryFilters(val query: String = "", val muscle: Muscle? = null, va
     val isEmpty get() = query.isBlank() && muscle == null && equipment == null && group == null && !favorites
 }
 
-data class LibraryUi(val loading: Boolean = true, val recent: List<LibraryItem> = emptyList(), val items: List<LibraryItem> = emptyList())
+data class LibraryUi(val loading: Boolean = true, val recent: List<LibraryItem> = emptyList(), val items: List<LibraryItem> = emptyList(), val total: Int = 0)
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class LibraryViewModel(private val c: AppContainer) : ViewModel() {
@@ -89,7 +89,7 @@ class LibraryViewModel(private val c: AppContainer) : ViewModel() {
         val ranked = ExerciseRepository.rank(filtered, f.query)
         val withPrimaryFirst = if (f.muscle != null) ranked.sortedBy { if (f.muscle in it.primary) 0 else 1 } else ranked
         val recent = if (f.isEmpty) all.filter { it.lastUsedAt != null }.sortedByDescending { it.lastUsedAt }.take(6) else emptyList()
-        LibraryUi(loading = !ready && all.isEmpty(), recent = recent, items = withPrimaryFirst)
+        LibraryUi(loading = !ready && all.isEmpty(), recent = recent, items = withPrimaryFirst, total = all.size)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUi())
 
     fun update(f: (LibraryFilters) -> LibraryFilters) { filters.value = f(filters.value) }
@@ -106,6 +106,7 @@ fun LibraryScreen(
     onOpen: (String) -> Unit,
     onCreate: () -> Unit,
     onPicked: (List<String>) -> Unit,
+    embedded: Boolean = false,
 ) {
     val vm = appViewModel { LibraryViewModel(it) }
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -113,13 +114,13 @@ fun LibraryScreen(
     var picked by remember { mutableStateOf(listOf<String>()) }
     val c = StackUpTheme.colors
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        TopBar(if (pickMode) "Add exercises" else "Exercise library", onBack, backLabel = if (pickMode) "Cancel" else "Back") {
+        if (!embedded) TopBar(if (pickMode) "Add exercises" else "Exercise library", onBack, backLabel = if (pickMode) "Cancel" else "Back") {
             StackIconButton(StackIcons.Plus, "New custom exercise", onCreate)
         }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            StackField(f.query, { q -> vm.update { it.copy(query = q) } }, Modifier.fillMaxWidth(), hint = "Search: squat, dand, lats…", label = "Search exercises")
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = if (embedded) 12.dp else 0.dp)) {
+            StackField(f.query, { q -> vm.update { it.copy(query = q) } }, Modifier.fillMaxWidth(), hint = "Search ${ui.total.takeIf { it > 0 }?.let { "$it exercises" } ?: "exercises"}, or a nickname", label = "Search exercises")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToggleChip("★ Favourites", f.favorites, { vm.update { it.copy(favorites = !it.favorites) } })
+                ToggleChip("Favourites", f.favorites, { vm.update { it.copy(favorites = !it.favorites) } })
                 PickerChip("Muscle", f.muscle?.let(Labels::muscle), Muscle.entries.map { it to Labels.muscle(it) }) { m -> vm.update { it.copy(muscle = m) } }
                 PickerChip("Equipment", f.equipment?.let(Labels::equipment), Labels.equipment.map { it.key to it.value }) { e -> vm.update { it.copy(equipment = e) } }
                 PickerChip("Type", f.group?.let(Labels::group), Labels.groups.map { it.key to it.value }) { g -> vm.update { it.copy(group = g) } }
@@ -141,6 +142,11 @@ fun LibraryScreen(
                 }
             }
         }
+        if (embedded) {
+            Box(Modifier.fillMaxWidth().background(c.bg).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                StackButton("New exercise", onCreate, icon = StackIcons.Plus)
+            }
+        }
         if (pickMode) {
             Box(Modifier.fillMaxWidth().background(c.bg).navigationBarsPadding().padding(16.dp)) {
                 StackButton(
@@ -160,21 +166,21 @@ private fun Row(item: LibraryItem, pickMode: Boolean, selected: Boolean, onToggl
     val base = Modifier.fillMaxWidth().heightIn(min = 64.dp)
     val click = if (pickMode) base.toggleable(selected, role = Role.Checkbox, onValueChange = { onToggle() }) else base.clickable(onClickLabel = "Open details", onClick = onOpen)
     Row(
-        click.background(if (selected) c.tealL else androidx.compose.ui.graphics.Color.Transparent, Dimens.flatShape).padding(horizontal = 6.dp, vertical = 6.dp),
+        click.background(if (selected) c.surface2 else androidx.compose.ui.graphics.Color.Transparent, Dimens.flatShape).padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ExerciseThumb(item.exercise.imageKey, 52.dp)
+        ExerciseThumb(item.exercise.imageKey, 60.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(item.exercise.name, style = StackUpTheme.type.bodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val sub = (item.primary.take(2).map(Labels::muscle) + Labels.equipment(item.exercise.equipment)).joinToString(" · ")
-            Text(sub, style = StackUpTheme.type.small, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val sub = (item.primary.take(2).map(Labels::muscle) + Labels.equipment(item.exercise.equipment)).joinToString(", ")
+            Text(sub, style = StackUpTheme.type.label, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (pickMode) {
-            Box(Modifier.size(28.dp).background(if (selected) c.tealD else c.surface, Dimens.pill).border(Dimens.stroke, if (selected) c.tealD else c.line, Dimens.pill), contentAlignment = Alignment.Center) {
-                if (selected) Icon(StackIcons.Check, null, Modifier.size(18.dp), tint = c.onTeal)
+            Box(Modifier.size(28.dp).background(if (selected) c.selected else c.surface, Dimens.pill).border(Dimens.stroke, if (selected) c.selected else c.outline, Dimens.pill), contentAlignment = Alignment.Center) {
+                if (selected) Icon(StackIcons.Check, null, Modifier.size(18.dp), tint = c.onSelected)
             }
         } else {
-            StackIconButton(StackIcons.Star, if (item.favorite) "Remove from favourites" else "Add to favourites", onStar, tint = if (item.favorite) c.gold else c.ink2.copy(alpha = 0.5f))
+            StackIconButton(StackIcons.Star, if (item.favorite) "Remove from favourites" else "Add to favourites", onStar, tint = if (item.favorite) c.ink else c.ink3)
         }
     }
 }
@@ -183,8 +189,8 @@ private fun Row(item: LibraryItem, pickMode: Boolean, selected: Boolean, onToggl
 private fun <T> PickerChip(label: String, selectedLabel: String?, options: List<Pair<T, String>>, onSelect: (T?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        ToggleChip(selectedLabel ?: "$label ▾", selectedLabel != null, { open = true })
-        DropdownMenu(open, { open = false }, containerColor = StackUpTheme.colors.surface) {
+        ToggleChip(selectedLabel ?: label, selectedLabel != null, { open = true })
+        DropdownMenu(open, { open = false }, containerColor = StackUpTheme.colors.surface2) {
             if (selectedLabel != null) DropdownMenuItem(text = { Text("Any ${label.lowercase()}", style = StackUpTheme.type.bodyStrong) }, onClick = { onSelect(null); open = false })
             options.forEach { (v, l) -> DropdownMenuItem(text = { Text(l, style = StackUpTheme.type.body) }, onClick = { onSelect(v); open = false }) }
         }

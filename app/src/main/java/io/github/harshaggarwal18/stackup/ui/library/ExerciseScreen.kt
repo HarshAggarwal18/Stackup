@@ -1,5 +1,10 @@
 package io.github.harshaggarwal18.stackup.ui.library
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,7 +108,7 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
     var editRest by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar(e?.name ?: "", onBack) {
-            StackIconButton(StackIcons.Star, if (ui.user?.favorite == true) "Remove from favourites" else "Add to favourites", { vm.toggleFavorite() }, tint = if (ui.user?.favorite == true) c.gold else c.ink2)
+            StackIconButton(StackIcons.Star, if (ui.user?.favorite == true) "Remove from favourites" else "Add to favourites", { vm.toggleFavorite() }, tint = if (ui.user?.favorite == true) c.ink else c.ink3)
         }
         if (e == null) return@Column
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -117,15 +122,18 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
                     .distinct().forEach { Tag(it) }
             }
             if (e.caution != null) {
-                Row(Modifier.padding(top = 12.dp).fillMaxWidth().background(c.goldL, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(StackIcons.Alert, null, Modifier.size(20.dp), tint = c.ink)
+                Row(Modifier.padding(top = 12.dp).fillMaxWidth().background(c.lessTint, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(StackIcons.Alert, null, Modifier.size(20.dp), tint = c.less)
                     Text(e.caution, Modifier.padding(start = 10.dp), style = StackUpTheme.type.bodyStrong, color = c.ink)
                 }
             }
             if (ui.primary.isNotEmpty()) {
                 SectionLabel("Muscles")
-                Text("Main: " + ui.primary.joinToString(", ", transform = Labels::muscle), style = StackUpTheme.type.body, color = c.ink)
-                if (ui.secondary.isNotEmpty()) Text("Also works: " + ui.secondary.joinToString(", ", transform = Labels::muscle), style = StackUpTheme.type.body, color = c.ink2)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ui.primary.forEach { MuscleChip(Labels.muscle(it), main = true) }
+                    ui.secondary.forEach { MuscleChip(Labels.muscle(it), main = false) }
+                }
+                Muted(if (ui.secondary.isEmpty()) "Filled: main muscle." else "Filled: main muscle. Outlined: also works.", Modifier.padding(top = 6.dp))
             }
             Labels.loadNote(e.loadConvention, e.implements).takeIf { it.isNotEmpty() }?.let { Muted(it, Modifier.padding(top = 8.dp)) }
             if (ui.aliases.isNotEmpty()) Muted("Also called: " + ui.aliases.joinToString(", "), Modifier.padding(top = 6.dp))
@@ -150,7 +158,7 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
                 StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = { onOpenSession(h.session.id) }, onClickLabel = "Open workout") {
                     Column(Modifier.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(Fmt.day(h.session.localDate) + " · " + h.session.name, style = StackUpTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+                            Text(Fmt.day(h.session.localDate) + ", " + h.session.name, style = StackUpTheme.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
                             if (ui.stats.prs.any { it.sessionId == h.session.id }) io.github.harshaggarwal18.stackup.ui.components.PrTag()
                         }
                         val done = h.sets.filter { it.completed }
@@ -169,4 +177,18 @@ fun ExerciseScreen(id: String, settings: Settings, onBack: () -> Unit, onOpenSes
         { vm.setRest(it.trim().toIntOrNull()?.coerceIn(0, 900)); editRest = false }, { editRest = false },
         keyboard = KeyboardType.Number, note = "Seconds. 0 turns the automatic timer off for this exercise.",
     )
+}
+
+/** A muscle: filled for a main muscle, outlined for one that also works. Not clickable. */
+@Composable
+private fun MuscleChip(text: String, main: Boolean) {
+    val c = StackUpTheme.colors
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    Box(
+        Modifier.heightIn(min = 32.dp).background(if (main) c.selected else androidx.compose.ui.graphics.Color.Transparent, shape)
+            .then(if (main) Modifier else Modifier.border(1.dp, c.outline, shape))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics { contentDescription = text + if (main) ", main muscle" else ", also works" },
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = StackUpTheme.type.bodyStrong, color = if (main) c.onSelected else c.ink) }
 }

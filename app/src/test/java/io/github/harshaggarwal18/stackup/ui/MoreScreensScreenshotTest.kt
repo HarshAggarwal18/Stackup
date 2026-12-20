@@ -82,13 +82,13 @@ class MoreScreensScreenshotTest {
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
-    @Test fun progress() = shot("c_progress", "Your exercises") { ProgressScreen(Settings(), {}, {}, {}, {}, {}, {}) }
-    @Test fun progressDark() = shot("c_progress_dark", "Your exercises", ThemeMode.DARK) { ProgressScreen(Settings(theme = ThemeMode.DARK), {}, {}, {}, {}, {}, {}) }
+    @Test fun progress() = shot("c_progress", "Your exercises") { ProgressScreen(Settings(), {}, {}, {}) }
+    @Test fun progressDark() = shot("c_progress_dark", "Your exercises", ThemeMode.DARK) { ProgressScreen(Settings(theme = ThemeMode.DARK), {}, {}, {}) }
     @Test fun exercise() = shot("c_exercise", "Barbell Bench Press") { ExerciseScreen("BB03", Settings(), {}, {}) }
     @Test fun summaryDark() = shot("c_summary_dark", "New records", ThemeMode.DARK) { SummaryScreen(lastId, Settings(theme = ThemeMode.DARK), {}) }
     @Test fun summary() = shot("c_summary", "New records") { SummaryScreen(lastId, Settings(), {}) }
     @Test fun plates() = shot("c_plates", "Target") { PlateScreen(Settings(), {}, {}) }
-    @Test fun body() = shot("d_body", "Latest") { BodyScreen(Settings(), {}) }
+    @Test fun body() = shot("d_body", "Weight") { BodyScreen(Settings(), {}, {}, {}) }
     @Test fun steps() {
         val c = (ApplicationProvider.getApplicationContext<Context>() as StackUpApp).container
         runBlocking {

@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -62,26 +65,35 @@ class FirstRunScreenshotTest {
     private fun capture(name: String) = compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     private fun click(text: String) = compose.onAllNodesWithText(text, substring = true).onFirst().performClick()
 
+    private fun scrollClick(text: String) = compose.onAllNodesWithText(text, substring = true).onFirst().performScrollTo().performClick()
+
     @Test fun setupFlowCreatesAPlan() {
-        set { StackUpRoot(Settings(), {}) }
-        waitText("Hi, I'm Coach"); capture("f1_setup_welcome")
-        click("Let's go")
-        waitText("Where do you train?"); capture("f2_setup_place")
-        click("At a gym")
-        waitText("Which days"); capture("f3_setup_days")
+        set(ThemeMode.DARK) { StackUpRoot(Settings(theme = ThemeMode.DARK), {}) }
+        waitText("Hi, I'm Coach"); capture("f1_setup_you")
         click("Continue")
-        waitText("Kilograms or pounds?"); capture("f4_setup_units")
-        click("Kilograms (kg)")
-        waitText("Your plan is ready"); capture("f5_setup_ready")
+        waitText("How do you train?")
+        scrollClick("At a gym"); scrollClick("Strength"); scrollClick("New to this")
+        compose.waitForIdle(); capture("f2_setup_training")
+        scrollClick("Continue")
+        waitText("Body and kit")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("72.5")
+        scrollClick("8,000")
+        compose.waitForIdle(); capture("f3_setup_kit")
+        scrollClick("Make my plan")
+        waitText("Your plan is ready"); capture("f4_setup_ready")
         runBlocking {
             val s = container.settings.settings.first()
             assertTrue(s.setupDone)
             assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY), s.trainDays)
+            assertEquals(io.github.harshaggarwal18.stackup.domain.start.TrainGoal.STRENGTH, s.trainGoal)
+            assertEquals(io.github.harshaggarwal18.stackup.domain.start.Experience.NEW, s.experience)
+            assertEquals(8000, s.stepGoal)
             assertEquals(2, container.routines.routines.first().size)
             assertEquals("Gym full body", container.plans.state.first()?.name)
+            assertEquals("body weight logged from setup", 1, container.body.measurements.first().size)
         }
-        click("Later, show me around")
-        waitText("GETTING STARTED"); capture("f6_today_after_setup")
+        scrollClick("Later, show me around")
+        waitText("Full body A"); capture("f5_today_after_setup")
     }
 
     @Test fun skippedSetupShowsClearChoices() {

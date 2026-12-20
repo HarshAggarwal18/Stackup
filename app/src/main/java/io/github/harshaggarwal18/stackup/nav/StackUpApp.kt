@@ -1,5 +1,10 @@
 package io.github.harshaggarwal18.stackup.nav
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -26,6 +31,9 @@ import androidx.navigation.toRoute
 import io.github.harshaggarwal18.stackup.data.prefs.Settings
 import io.github.harshaggarwal18.stackup.ui.common.appContainer
 import io.github.harshaggarwal18.stackup.ui.components.StackNavBar
+import io.github.harshaggarwal18.stackup.ui.train.TrainActions
+import io.github.harshaggarwal18.stackup.ui.train.TrainScreen
+import io.github.harshaggarwal18.stackup.ui.train.TrainTab
 import io.github.harshaggarwal18.stackup.ui.components.TopTab
 import io.github.harshaggarwal18.stackup.ui.history.HistoryScreen
 import io.github.harshaggarwal18.stackup.ui.history.SessionScreen
@@ -34,7 +42,6 @@ import io.github.harshaggarwal18.stackup.ui.library.ExerciseScreen
 import io.github.harshaggarwal18.stackup.ui.library.LibraryScreen
 import io.github.harshaggarwal18.stackup.ui.progress.ProgressScreen
 import io.github.harshaggarwal18.stackup.ui.routines.RoutineEditScreen
-import io.github.harshaggarwal18.stackup.ui.routines.RoutinesScreen
 import io.github.harshaggarwal18.stackup.ui.settings.SettingsScreen
 import io.github.harshaggarwal18.stackup.ui.setup.SetupExit
 import io.github.harshaggarwal18.stackup.ui.setup.SetupScreen
@@ -42,15 +49,14 @@ import io.github.harshaggarwal18.stackup.ui.help.FeaturesScreen
 import io.github.harshaggarwal18.stackup.ui.start.StartKind
 import io.github.harshaggarwal18.stackup.ui.start.rememberStarter
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
-import io.github.harshaggarwal18.stackup.ui.today.TodayScreen
 import io.github.harshaggarwal18.stackup.ui.workout.SummaryScreen
 import io.github.harshaggarwal18.stackup.ui.workout.WorkoutScreen
 
 private fun TopTab.route(): Any = when (this) {
-    TopTab.Today -> TodayRoute
-    TopTab.Routines -> RoutinesRoute
+    TopTab.Train -> TrainRoute()
     TopTab.History -> HistoryRoute
-    TopTab.Progress -> ProgressRoute
+    TopTab.Stats -> ProgressRoute
+    TopTab.Body -> BodyRoute
 }
 
 private const val PICKED = "picked_exercise_ids"
@@ -75,13 +81,14 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
     val openSession = { id: String -> nav.navigate(SessionRoute(id)) }
     val switchTab = { t: TopTab ->
         nav.navigate(t.route()) {
-            popUpTo<TodayRoute> { saveState = true }
+            popUpTo<TrainRoute> { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
     }
+    val openTrain = { t: TrainTab -> nav.navigate(TrainRoute(t.ordinal)) { popUpTo<TrainRoute> { inclusive = true }; launchSingleTop = true } }
     // Chosen once: setup changes settings while it runs, and the graph must not reset under it.
-    val start: Any = remember { if (settings.setupDone) TodayRoute else SetupRoute() }
+    val start: Any = remember { if (settings.setupDone) TrainRoute() else SetupRoute() }
     val openFeatures = { nav.navigate(FeaturesRoute) { launchSingleTop = true } }
     Column(Modifier.fillMaxSize().background(StackUpTheme.colors.bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -97,7 +104,7 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                 composable<SetupRoute> { e ->
                     val firstRun = !e.toRoute<SetupRoute>().starter
                     SetupScreen(settings, starterOnly = !firstRun) { exit ->
-                        if (firstRun) nav.navigate(TodayRoute) { popUpTo<SetupRoute> { inclusive = true } } else nav.popBackStack()
+                        if (firstRun) nav.navigate(TrainRoute()) { popUpTo<SetupRoute> { inclusive = true } } else nav.popBackStack()
                         when (exit) {
                             SetupExit.Today -> Unit
                             is SetupExit.StartRoutine -> starter.start(StartKind.Routine(exit.routineId))
@@ -107,22 +114,24 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                     }
                 }
                 composable<FeaturesRoute> { FeaturesScreen(onBack = { nav.popBackStack() }) }
-                composable<TodayRoute> {
-                    TodayScreen(openSettings, openWorkout, openSession, onOpenRoutines = { switchTab(TopTab.Routines) },
-                        onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlan = { nav.navigate(PlanImportRoute) },
-                        onOpenSetup = { nav.navigate(SetupRoute(starter = true)) }, onOpenFeatures = openFeatures,
-                        onOpenBody = { nav.navigate(BodyRoute) }, onNewRoutine = { nav.navigate(RoutineEditRoute()) })
+                composable<TrainRoute> { e ->
+                    TrainScreen(
+                        settings.userName, TrainTab.entries.getOrElse(e.toRoute<TrainRoute>().tab) { TrainTab.Today },
+                        TrainActions(
+                            openSettings = openSettings, openWorkout = openWorkout, openSession = openSession,
+                            openSteps = { nav.navigate(StepsRoute) }, openPlan = { nav.navigate(PlanImportRoute) },
+                            openSetup = { nav.navigate(SetupRoute(starter = true)) }, openFeatures = openFeatures,
+                            openBody = { switchTab(TopTab.Body) }, editRoutine = { nav.navigate(RoutineEditRoute(it)) },
+                            openExercise = { nav.navigate(ExerciseRoute(it)) }, newExercise = { nav.navigate(CustomExerciseRoute) },
+                            openHistory = { switchTab(TopTab.History) },
+                        ),
+                    )
                 }
-                composable<RoutinesRoute> {
-                    RoutinesScreen(openSettings, onOpenLibrary = { nav.navigate(LibraryRoute()) }, onEdit = { nav.navigate(RoutineEditRoute(it)) }, onOpenWorkout = openWorkout,
-                        onOpenStarters = { nav.navigate(SetupRoute(starter = true)) }, onOpenPlan = { nav.navigate(PlanImportRoute) })
-                }
-                composable<HistoryRoute> { HistoryScreen(openSettings, openSession) }
+                composable<HistoryRoute> { HistoryScreen(settings.userName, openSettings, openSession) }
                 composable<ProgressRoute> {
                     ProgressScreen(
                         settings, onOpenSettings = openSettings, onOpenExercise = { nav.navigate(ExerciseRoute(it)) },
-                        onOpenBody = { nav.navigate(BodyRoute) }, onOpenPhotos = { nav.navigate(PhotosRoute) },
-                        onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlates = { nav.navigate(PlatesRoute) },
+                        onOpenPlates = { nav.navigate(PlatesRoute) },
                     )
                 }
                 composable<SettingsRoute> {
@@ -130,13 +139,13 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                         onOpenBackup = { nav.navigate(BackupRoute) }, onOpenSteps = { nav.navigate(StepsRoute) }, onOpenPlan = { nav.navigate(PlanImportRoute) },
                         onOpenFeatures = openFeatures, onRedoSetup = { nav.navigate(SetupRoute(starter = true)) })
                 }
-                composable<BodyRoute> { io.github.harshaggarwal18.stackup.ui.body.BodyScreen(settings, onBack = { nav.popBackStack() }) }
+                composable<BodyRoute> { io.github.harshaggarwal18.stackup.ui.body.BodyScreen(settings, onOpenSettings = openSettings, onOpenPhotos = { nav.navigate(PhotosRoute) }, onOpenSteps = { nav.navigate(StepsRoute) }) }
                 composable<PhotosRoute> { io.github.harshaggarwal18.stackup.ui.body.PhotosScreen(onBack = { nav.popBackStack() }) }
                 composable<StepsRoute> { io.github.harshaggarwal18.stackup.ui.steps.StepsScreen(onBack = { nav.popBackStack() }) }
                 composable<PlatesRoute> { io.github.harshaggarwal18.stackup.ui.tools.PlateScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
                 composable<BackupRoute> { io.github.harshaggarwal18.stackup.ui.data.BackupScreen(settings, onSettingsChange, onBack = { nav.popBackStack() }) }
                 composable<PlanImportRoute> {
-                    io.github.harshaggarwal18.stackup.ui.plan.PlanImportScreen(settings, onBack = { nav.popBackStack() }, onDone = { switchTab(TopTab.Today) })
+                    io.github.harshaggarwal18.stackup.ui.plan.PlanImportScreen(settings, onBack = { nav.popBackStack() }, onDone = { openTrain(TrainTab.Today) })
                 }
                 composable<LibraryRoute> { e ->
                     val r = e.toRoute<LibraryRoute>()
@@ -167,16 +176,33 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                 composable<SummaryRoute> { e -> SummaryScreen(e.toRoute<SummaryRoute>().id, settings, onDone = { nav.popBackStack() }) }
                 composable<SessionRoute> { e ->
                     val id = e.toRoute<SessionRoute>().id
-                    SessionScreen(id, settings, onBack = { nav.popBackStack() }, onEdit = { openWorkout(id) }, onOpenWorkout = openWorkout, onRoutineSaved = { switchTab(TopTab.Routines) })
+                    SessionScreen(id, settings, onBack = { nav.popBackStack() }, onEdit = { openWorkout(id) }, onOpenWorkout = openWorkout, onRoutineSaved = { openTrain(TrainTab.Routines) })
                 }
             }
         }
         if (tab != null) {
-            StackNavBar(
-                selected = tab,
-                onSelect = switchTab,
-                onStart = { active?.let { openWorkout(it.id) } ?: starter.start(StartKind.Empty) },
-            )
+            val running = active
+            if (running != null) ResumeBar(running, onClick = { openWorkout(running.id) })
+            StackNavBar(selected = tab, onSelect = switchTab)
         }
     }
 }
+
+/** A running workout stays one tap away from every tab. */
+@Composable
+private fun ResumeBar(session: io.github.harshaggarwal18.stackup.data.db.entity.SessionEntity, onClick: () -> Unit) {
+    val c = StackUpTheme.colors
+    val now = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    androidx.compose.runtime.LaunchedEffect(session.startedAt) { while (true) { now.longValue = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(c.surface).clickable(onClickLabel = "Resume workout", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 44.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(8.dp).background(c.action, androidx.compose.foundation.shape.CircleShape))
+        androidx.compose.material3.Text(session.name, style = StackUpTheme.type.bodyStrong, color = c.ink, maxLines = 1, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Text(io.github.harshaggarwal18.stackup.ui.common.Fmt.duration((now.longValue - session.startedAt).coerceAtLeast(0)), style = StackUpTheme.type.numberS, color = c.ink2)
+        androidx.compose.material3.Text("Resume", style = StackUpTheme.type.button, color = c.up)
+    }
+}
+

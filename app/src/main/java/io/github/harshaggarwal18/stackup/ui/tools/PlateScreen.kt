@@ -116,7 +116,7 @@ private fun Loaded(r: PlateMath.Result.Exact, unit: MassUnit) {
                 val h = 40f + (p.toFloat() / max) * (size.height - 50f)
                 val w = 22f
                 val left = if (direction > 0) x else x - w
-                val color = when { p >= max -> c.coral; p * 2 >= max -> c.teal; else -> c.gold }
+                val color = when { p >= max -> c.ink; p * 2 >= max -> c.ink2; else -> c.info }
                 drawRoundRect(color, Offset(left, cy - h / 2), Size(w, h), CornerRadius(6f, 6f))
                 drawRoundRect(c.ink, Offset(left, cy - h / 2), Size(w, h), CornerRadius(6f, 6f), style = Stroke(3f))
                 x += direction * (w + 4f)

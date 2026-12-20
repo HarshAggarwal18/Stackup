@@ -115,7 +115,7 @@ fun StepsScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val t = byDate[today.toString()]
                         Text(t?.let { stepsText(it.steps) } ?: "No data", style = StackUpTheme.type.numberXl, color = c.ink)
-                        Muted(if (t == null) "Today · no steps have reached Health Connect yet" else "steps today so far")
+                        Muted(if (t == null) "Today, no steps have reached Health Connect yet" else "steps today so far")
                         io.github.harshaggarwal18.stackup.ui.components.Segmented(StepRange.entries, range, { it.label }, { range = it }, Modifier.fillMaxWidth(), equal = true)
                         when (range) {
                             StepRange.WEEK, StepRange.MONTH -> {
@@ -180,7 +180,7 @@ private fun SourcesLine(packages: List<String>?) {
         value = withContext(Dispatchers.IO) { list.map { StepApps.label(context.applicationContext, it) }.distinct() }
     }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("WHERE THESE STEPS COME FROM", style = StackUpTheme.type.label, color = c.ink2)
+        Text("Where these steps come from", style = StackUpTheme.type.label, color = c.ink2)
         if (names.isEmpty()) {
             Text("No app has shared steps with Health Connect in the last 30 days.", style = StackUpTheme.type.bodyStrong, color = c.ink)
         } else {
@@ -192,7 +192,7 @@ private fun SourcesLine(packages: List<String>?) {
 
 @Composable
 private fun Info(text: String) {
-    StackCard(Modifier.fillMaxWidth(), color = StackUpTheme.colors.goldL) {
+    StackCard(Modifier.fillMaxWidth(), color = StackUpTheme.colors.surface2) {
         Text(text, Modifier.padding(16.dp), style = StackUpTheme.type.bodyStrong, color = StackUpTheme.colors.ink)
     }
 }

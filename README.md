@@ -28,10 +28,14 @@ certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last
 - 304 exercises with pictures (gym, home, cardio, yoga, Surya Namaskar, dand-baithak, gada, mudgar, mallakhamb,
   sports), search by name or alias, filters, favourites, custom exercises.
 - Routines with goal weights and rep ranges; start one in a tap, or repeat a past workout.
-- Live workout: last time beside every set, goals, one-tap tick, warm-up/drop/failure sets, RPE/RIR, supersets,
-  notes, rest timer. Everything is saved as you type, so closing the app loses nothing.
-- History with calendar, edit or delete past workouts, update a routine from a workout only when you choose to.
-- Progress: personal records (heaviest, estimated 1-rep max, most reps, best set and workout volume, and time,
+- Live workout: a logging panel under your thumb (weight in plate steps with the barbell plates shown, reps as a
+  row of numbers, one Log button), last time in cyan beside every set, what changed once a set is done,
+  warm-up/drop/failure sets, RPE/RIR, supersets, notes and a rest timer that takes over the panel.
+  Everything is saved as you type, so closing the app loses nothing.
+- Finish screen: which lifts went up against last time, new records, totals. Making today's numbers a routine's
+  goals happens only when you choose it.
+- History with calendar, edit or delete past workouts.
+- Stats: "Are you getting stronger?" answered first, a week-by-week grid per lift (more, same or less), personal records (heaviest, estimated 1-rep max, most reps, best set and workout volume, and time,
   distance and pace for cardio), exercise charts, "vs last time" while you lift, weekly/monthly summaries,
   consistency, muscle sets with a front/back body map, and a plate calculator.
 - Body: body weight and measurements (waist, chest, hips, arms, thighs, calves, custom) with charts and kg/lb,
@@ -47,7 +51,7 @@ certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last
 ## Steps (Health Connect)
 1. In Samsung Health: Settings → Health Connect (or "Connected services") → allow it to share **Steps**.
    Labels vary by version.
-2. In StackUp: Progress → Steps → Connect, and allow **Steps** only.
+2. In StackUp: Body → Steps → Connect (or during setup), and allow **Steps** only.
 3. Steps appear after Samsung Health syncs to Health Connect; pull to refresh or reopen the screen.
 Other apps work only if they write steps to Health Connect. A day with no data shows "no data", not 0.
 
@@ -88,5 +92,5 @@ Tests: `./gradlew testDebugUnitTest`. More in [CLAUDE.md](CLAUDE.md).
   never included in it.
 
 ## Credits
-- Fonts: Fredoka and Nunito, SIL Open Font License 1.1 (`app/src/main/assets/licenses/`).
+- Font: Barlow and Barlow Condensed, SIL Open Font License 1.1 (`app/src/main/assets/licenses/`).
 - Characters and exercise pictures were made for StackUp. Exercise list and muscle mapping: StackUp, Apache-2.0.

@@ -67,4 +67,25 @@ object StackIcons {
                 "M9 16.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM15 16.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z",
         )
     }
+
+    // C final additions (same 24 grid; circles written as two arcs).
+    val Dumbbell by lazy { stroke("dumbbell", "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12", width = 2f) }
+    val Body by lazy { stroke("body", "M10 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M5 9l7 1 7-1M12 10v5M12 15l-3 6M12 15l3 6", width = 2f) }
+    val Clock by lazy { stroke("clock", "M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0", "M12 8v4l3 2", width = 2f) }
+    val Chart by lazy { stroke("chart", "M4 19h16M7 16v-5M12 16V7M17 16v-8", width = 2f) }
+    val Camera by lazy { stroke("camera", "M4 8h3l2-3h6l2 3h3v11H4z", "M8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0", width = 2f) }
+    val Scale by lazy { stroke("scale", "M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z", "M9 9.5a4 4 0 0 1 6 0M12 9.5l1.2-1.5", width = 2f) }
+    val Tape by lazy { stroke("tape", "M4 12a8 5 0 1 0 16 0 8 5 0 1 0-16 0M20 12v6H11", width = 2f) }
+    val Download by lazy { stroke("download", "M12 4v11M7 10l5 5 5-5M5 20h14", width = 2f) }
+    val Upload by lazy { stroke("upload", "M12 16V5M7 10l5-5 5 5M5 20h14", width = 2f) }
+    val Cloud by lazy { stroke("cloud", "M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z", width = 2f) }
+    val Refresh by lazy { stroke("refresh", "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5", width = 2f) }
+    val Info by lazy { stroke("info", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0", "M12 11v5M12 7.8h.01", width = 2f) }
+    val Steps by lazy {
+        filled(
+            "steps",
+            "M7 3.5c1.7 0 2.6 2 2.6 4.5S8.7 12.5 7.2 12.5 4.6 10.5 4.6 8 5.4 3.5 7 3.5zM4.9 14.5h4.4v1.2a2.2 2.2 0 0 1-4.4 0zM17 7.5c1.7 0 2.6 2 2.6 4.5s-.9 4.5-2.4 4.5-2.6-2-2.6-4.5.8-4.5 2.4-4.5zM14.9 18.5h4.4v.6a2.2 2.2 0 0 1-4.4 0z",
+        )
+    }
+    val Minimize by lazy { stroke("minimize", "M6 9l6 6 6-6") }
 }

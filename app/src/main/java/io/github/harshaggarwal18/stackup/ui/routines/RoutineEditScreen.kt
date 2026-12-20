@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.routines
 
+import androidx.compose.ui.semantics.semantics
 import io.github.harshaggarwal18.stackup.ui.start.CoachTip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -170,7 +171,7 @@ private fun RoutineExerciseCard(e: RoutineExerciseDraft, index: Int, count: Int,
             }
             if (usesReps || usesLoad) Row(Modifier.padding(top = 8.dp)) {
                 Text("SET", Modifier.width(40.dp), style = StackUpTheme.type.label, color = c.ink2)
-                if (usesLoad) Text("GOAL ${mass.symbol.uppercase()}", Modifier.weight(1f), style = StackUpTheme.type.label, color = c.ink2, textAlign = TextAlign.Center)
+                if (usesLoad) Text("Goal ${mass.symbol}", Modifier.weight(1f), style = StackUpTheme.type.label, color = c.ink2, textAlign = TextAlign.Center)
                 if (usesReps) Text("GOAL REPS", Modifier.weight(1f), style = StackUpTheme.type.label, color = c.ink2, textAlign = TextAlign.Center)
                 Box(Modifier.width(48.dp))
             }

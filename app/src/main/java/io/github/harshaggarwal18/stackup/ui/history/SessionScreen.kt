@@ -62,7 +62,7 @@ fun SessionScreen(id: String, settings: Settings, onBack: () -> Unit, onEdit: ()
         val sets = snap!!.sets
         val volume = snap!!.exercises.sumOf { se -> sets[se.id].orEmpty().sumOf { SetMath.volumeMgReps(se, it) } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Muted(Fmt.day(s.localDate) + " · " + Fmt.clock(s.startedAt, s.zoneId) + (s.endedAt?.let { " – " + Fmt.clock(it, s.zoneId) } ?: ""))
+            Muted(Fmt.day(s.localDate) + ", " + Fmt.clock(s.startedAt, s.zoneId) + (s.endedAt?.let { " – " + Fmt.clock(it, s.zoneId) } ?: ""))
             StackCard(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     StatBlock(s.endedAt?.let { Fmt.minutes(it - s.startedAt) } ?: "—", "Time", Modifier.weight(1f))

@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.help
 
+import io.github.harshaggarwal18.stackup.ui.common.SectionLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +62,6 @@ fun FeaturesScreen(onBack: () -> Unit) {
         sections = withContext(Dispatchers.IO) { context.assets.open("help/features.txt").bufferedReader().use { parseFeatures(it.readText()) } }
         container.settings.update { it.copy(seenTips = it.seenTips + "features") }
     }
-    val tags = listOf(c.teal, c.coral, c.gold, c.sprout)
     Column(Modifier.fillMaxSize()) {
         StackHeader(
             title = "All features", tint = c.goldL,
@@ -73,11 +73,11 @@ fun FeaturesScreen(onBack: () -> Unit) {
             sections.forEachIndexed { si, sec ->
                 item(key = sec.title) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Tag(sec.title.uppercase(), color = tags[si % tags.size], modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+                        SectionLabel(sec.title, Modifier.padding(start = 4.dp).semantics { heading() })
                         StackCard(Modifier.fillMaxWidth()) {
                             Column {
                                 sec.items.forEachIndexed { i, (name, how) ->
-                                    if (i > 0) HorizontalDivider(color = c.soft, thickness = 2.dp)
+                                    if (i > 0) HorizontalDivider(color = c.line, thickness = 1.dp)
                                     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
                                         Text(name, style = StackUpTheme.type.bodyStrong, color = c.ink)
                                         Text(how, style = StackUpTheme.type.small, color = c.ink2)

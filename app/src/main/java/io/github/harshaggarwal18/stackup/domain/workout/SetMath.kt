@@ -104,3 +104,36 @@ object SetMath {
         muscle to if (r == "P") MuscleRole.PRIMARY else MuscleRole.SECONDARY
     }
 }
+
+/** Today's finished set against the same set last time: the first thing that changed, load before reps. */
+sealed interface SetChange {
+    data class Load(val deltaMg: Long) : SetChange
+    /** Less assistance is better, so a negative delta reads as progress. */
+    data class Assist(val deltaMg: Long) : SetChange
+    data class Reps(val delta: Int) : SetChange
+    data class Time(val deltaMs: Long) : SetChange
+    data class Distance(val deltaMm: Long) : SetChange
+    data object Same : SetChange
+
+    val better: Boolean? get() = when (this) {
+        is Load -> deltaMg > 0
+        is Assist -> deltaMg < 0
+        is Reps -> delta > 0
+        is Time -> deltaMs > 0
+        is Distance -> deltaMm > 0
+        Same -> null
+    }
+
+    companion object {
+        fun of(today: io.github.harshaggarwal18.stackup.data.db.entity.SessionSetEntity, last: io.github.harshaggarwal18.stackup.data.db.entity.SessionSetEntity?): SetChange? {
+            if (last == null || !today.completed) return null
+            fun d(a: Long?, b: Long?) = if (a != null && b != null && a != b) a - b else null
+            d(today.loadMg, last.loadMg)?.let { return Load(it) }
+            d(today.assistMg, last.assistMg)?.let { return Assist(it) }
+            d(today.reps?.toLong(), last.reps?.toLong())?.let { return Reps(it.toInt()) }
+            d(today.durationMs, last.durationMs)?.let { return Time(it) }
+            d(today.distanceMm, last.distanceMm)?.let { return Distance(it) }
+            return Same
+        }
+    }
+}

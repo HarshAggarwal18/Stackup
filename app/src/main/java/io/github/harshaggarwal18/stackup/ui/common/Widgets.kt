@@ -64,11 +64,11 @@ fun TopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, bac
     }
 }
 
-/** Exercise picture on a soft tile; a neutral mark when there is no picture. */
+/** Exercise picture, free-standing (transparent PNG art, never boxed); a neutral mark when there is none. */
 @Composable
 fun ExerciseThumb(imageKey: String?, size: Dp, modifier: Modifier = Modifier) {
     val c = StackUpTheme.colors
-    Box(modifier.size(size).clip(Dimens.tileShape).background(c.tile), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
         val bmp = imageKey?.let { rememberAssetBitmap("exercises/$it.webp", maxEdgePx = 440) }
         if (bmp != null) {
             Image(bmp, null, Modifier.fillMaxWidth().padding(3.dp), contentScale = ContentScale.Fit)
@@ -78,7 +78,7 @@ fun ExerciseThumb(imageKey: String?, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** A bordered text input in the toy-box style. [hint] shows greyed when empty. */
+/** A bordered text input. [hint] shows greyed when empty. */
 @Composable
 fun StackField(
     value: String,
@@ -101,7 +101,7 @@ fun StackField(
         modifier = modifier.heightIn(min = minHeight).semantics { if (label != null) contentDescription = label },
         textStyle = style.copy(color = c.ink, textAlign = align),
         singleLine = singleLine,
-        cursorBrush = SolidColor(c.tealD),
+        cursorBrush = SolidColor(c.action),
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboard,
             imeAction = if (singleLine) ImeAction.Next else ImeAction.Default,
@@ -110,8 +110,8 @@ fun StackField(
         decorationBox = { inner ->
             Box(
                 Modifier.clip(Dimens.fieldShape).background(background ?: c.surface)
-                    .border(BorderStroke(Dimens.stroke, if (error) c.coralD else c.line), Dimens.fieldShape)
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                    .border(BorderStroke(Dimens.stroke, if (error) c.less else c.outline), Dimens.fieldShape)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 contentAlignment = if (align == TextAlign.Center) Alignment.Center else Alignment.CenterStart,
             ) {
                 if (value.isEmpty() && hint.isNotEmpty()) {
@@ -128,20 +128,20 @@ fun StackField(
 fun ToggleChip(text: String, selected: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val c = StackUpTheme.colors
     Box(
-        modifier.heightIn(min = 40.dp).clip(Dimens.pill)
-            .background(if (selected) c.tealD else c.surface)
-            .border(Dimens.stroke, if (selected) c.tealD else c.line, Dimens.pill)
+        modifier.heightIn(min = 40.dp).clip(Dimens.chipShape)
+            .background(if (selected) c.selected else androidx.compose.ui.graphics.Color.Transparent)
+            .border(Dimens.stroke, if (selected) c.selected else c.outline, Dimens.chipShape)
             .toggleable(selected, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = StackUpTheme.type.tag, color = if (selected) c.onTeal else c.ink)
+        Text(text, style = StackUpTheme.type.button.copy(fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)), color = if (selected) c.onSelected else c.ink)
     }
 }
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier.padding(top = 18.dp, bottom = 8.dp), style = StackUpTheme.type.label, color = StackUpTheme.colors.ink2)
+    Text(text, modifier.padding(top = 18.dp, bottom = 8.dp), style = StackUpTheme.type.label, color = StackUpTheme.colors.ink2)
 
 @Composable
 fun ConfirmDialog(

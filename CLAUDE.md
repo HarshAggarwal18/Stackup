@@ -43,7 +43,8 @@ Package `io.github.harshaggarwal18.stackup`. Single `:app` module, Kotlin + Jetp
 7. No network in normal operation (INTERNET is only for a user-started Drive backup); no analytics SDKs. Photos never leave app storage unless the person
    explicitly includes them in a backup.
 8. Every touch target ≥ 48 dp; text ≥ 12 sp; icon buttons have content descriptions.
-9. Design tokens come from the signed-off canvas (`ui/theme`). Hard "plate" shadow only on pressable things.
+9. Design tokens come from the signed-off "C final" canvas (`ui/theme`): dark-first, no shadows, lime only for the main
+   action and "more than last time", cyan = last time/info, coral = less/problem, white fill = a choice made.
    Characters are transparent cut-outs, never boxed.
 
 ## Conventions

@@ -1,5 +1,8 @@
 package io.github.harshaggarwal18.stackup.ui.settings
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import io.github.harshaggarwal18.stackup.ui.common.SectionLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -77,7 +80,7 @@ fun SettingsScreen(
         )
         ScreenBody(withMascot = true) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Group("You", c.sprout) {
+                Group("You") {
                     var name by rememberSaveable { mutableStateOf(settings.userName) }
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Your name", style = StackUpTheme.type.bodyStrong, color = c.ink)
@@ -86,43 +89,43 @@ fun SettingsScreen(
                         io.github.harshaggarwal18.stackup.ui.setup.WeekdayChips(settings.trainDays, { d -> onChange { it.copy(trainDays = d) } })
                         Muted(if (settings.trainDays.isEmpty()) "Pick days to get a weekly goal on Today." else io.github.harshaggarwal18.stackup.ui.setup.daysText(settings.trainDays) + ". Today shows your goal and rest days.")
                     }
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     LinkRow("Get starter routines", "Answer two questions, get ready-made routines", onRedoSetup)
                 }
-                Group("Units", c.teal) {
+                Group("Units") {
                     SegRow("Weight", MassUnit.entries, settings.massUnit, { it.symbol }) { u -> onChange { it.copy(massUnit = u) } }
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     SegRow("Body size", LengthUnit.entries, settings.lengthUnit, { it.symbol }) { u -> onChange { it.copy(lengthUnit = u) } }
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     SegRow("Distance", listOf(DistanceUnit.KM, DistanceUnit.MI), settings.distanceUnit, { it.symbol }) { u -> onChange { it.copy(distanceUnit = u) } }
                 }
-                Group("Rest timer", c.coral) {
+                Group("Rest timer") {
                     SegRow("Default rest", listOf(60, 90, 120, 180), settings.defaultRestS, { io.github.harshaggarwal18.stackup.ui.common.Fmt.duration(it * 1000L) }) { v -> onChange { it.copy(defaultRestS = v) } }
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     SwitchRow("Vibrate when rest ends", settings.restVibrate, { v -> onChange { it.copy(restVibrate = v) } })
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     SwitchRow("Sound when rest ends", settings.restSound, { v -> onChange { it.copy(restSound = v) } }, "While the app is open. In the background, Android shows a notification if you allowed it; battery saver can delay it a little.")
                 }
-                Group("Your data", c.sprout) {
+                Group("Your data") {
                     LinkRow("Backup, restore & export", "File, CSV or your Google Drive", onOpenBackup)
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     LinkRow("Import a workout plan", "Excel template, CSV or an AI reply", onOpenPlan)
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     LinkRow("Steps (Health Connect)", "Read-only daily steps", onOpenSteps)
                 }
-                Group("Look", c.gold) {
+                Group("Look") {
                     SegRow("Theme", ThemeMode.entries, settings.theme, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { t -> onChange { it.copy(theme = t) } }
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     SwitchRow("Show coach pictures", settings.showMascots, { v -> onChange { it.copy(showMascots = v) } }, "Characters in headers and empty screens")
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     AppIconPicker()
                 }
-                Group("Help", c.teal) {
+                Group("Help") {
                     LinkRow("All features & how to use them", "One line for each thing StackUp can do", onOpenFeatures)
-                    HorizontalDivider(color = c.soft, thickness = 2.dp)
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
                     LinkRow("Show tips again", if (settings.seenTips.isEmpty()) "All tips are showing" else "Bring back the coach's one-time tips", { onChange { it.copy(seenTips = emptySet(), startHidden = false) } })
                 }
-                Group("Privacy", c.coral) {
+                Group("Privacy") {
                     Muted(
                         "Everything stays on this phone: no account, no ads, no analytics. The internet is used only if you back up to Google Drive. " +
                             "Steps are read from Health Connect only with your permission and only while StackUp is open. Progress photos never leave the app unless you put them in a backup file.",
@@ -130,7 +133,7 @@ fun SettingsScreen(
                     )
                 }
                 Muted(
-                    "StackUp ${BuildConfig.VERSION_NAME}. Apache License 2.0. Fonts: Fredoka and Nunito, SIL Open Font License 1.1. Exercise pictures and characters made for StackUp. Estimated 1-rep max uses the Epley formula.",
+                    "StackUp ${BuildConfig.VERSION_NAME}. Apache License 2.0. Font: Barlow, SIL Open Font License 1.1. Exercise pictures and characters made for StackUp. Estimated 1-rep max uses the Epley formula.",
                     Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
             }
@@ -139,9 +142,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun Group(title: String, tagColor: androidx.compose.ui.graphics.Color, content: @Composable () -> Unit) {
+private fun Group(title: String, content: @Composable () -> Unit) {
     Spacer(Modifier.height(4.dp))
-    Tag(title.uppercase(), color = tagColor, modifier = Modifier.padding(start = 4.dp))
+    SectionLabel(title, Modifier.padding(start = 4.dp).semantics { heading() })
     StackCard(Modifier.fillMaxWidth()) { Column { content() } }
 }
 
@@ -201,7 +204,7 @@ private fun AppIconPicker() {
                     Box(
                         Modifier.size(64.dp).clip(CircleShape)
                             .background(if (now.background) iconBg else androidx.compose.ui.graphics.Color.Transparent)
-                            .border(if (on) 3.dp else 1.5.dp, if (on) c.teal else c.line, CircleShape),
+                            .border(if (on) 3.dp else 1.5.dp, if (on) c.selected else c.line, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.foundation.Image(painterResource(icon.foreground()), null, Modifier.requiredSize(104.dp))

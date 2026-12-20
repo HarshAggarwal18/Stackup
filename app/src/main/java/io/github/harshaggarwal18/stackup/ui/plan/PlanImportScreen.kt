@@ -132,7 +132,7 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
     Column(Modifier.fillMaxSize().background(c.bg)) {
         TopBar("Import a plan", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.goldL) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
+            status?.let { StackCard(Modifier.fillMaxWidth(), color = c.surface2) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
             active?.let { a ->
                 StackCard(Modifier.fillMaxWidth(), color = c.tealL) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -209,7 +209,7 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
 private fun Preview(p: ParsedPlan, settings: Settings, matches: MutableMap<String, Match>, suggestions: Map<String, List<ExerciseEntity>>) {
     val c = StackUpTheme.colors
     Text(p.name, style = StackUpTheme.type.screenTitle, color = c.ink)
-    Muted("${p.days.count { !it.rest }} workout days" + (if (p.days.any { it.rest }) " · ${p.days.count { it.rest }} rest days" else "") + (if (p.weeks > 1) " · ${p.weeks} weeks" else " · repeats"))
+    Muted("${p.days.count { !it.rest }} workout days" + (if (p.days.any { it.rest }) ", ${p.days.count { it.rest }} rest days" else "") + (if (p.weeks > 1) ", ${p.weeks} weeks" else ", repeats"))
     val errors = p.issues.filter { it.error }
     val warnings = p.issues.filter { !it.error }
     if (errors.isNotEmpty()) StackCard(Modifier.fillMaxWidth(), color = c.coralL) {
@@ -244,13 +244,13 @@ private fun Preview(p: ParsedPlan, settings: Settings, matches: MutableMap<Strin
     p.days.forEach { d ->
         StackCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text((if (p.weeks > 1) "Week ${d.week} · " else "") + "Day ${d.day}: ${d.name}", style = StackUpTheme.type.h3, color = c.ink)
+                Text((if (p.weeks > 1) "Week ${d.week}, " else "") + "Day ${d.day}: ${d.name}", style = StackUpTheme.type.h3, color = c.ink)
                 if (d.rest) Muted("Rest day")
                 d.note?.let { Muted(it) }
                 d.exercises.forEach { e ->
                     val m = matches[e.ref]
                     val name = when (m) { is Match.Existing -> m.exercise.name; Match.Skip -> "${e.ref} (left out)"; else -> "${e.ref} (new)" }
-                    Text((e.superset?.let { "$it · " } ?: "") + name, style = StackUpTheme.type.bodyStrong, color = if (m == Match.Skip) c.ink2 else c.ink)
+                    Text((e.superset?.let { "$it: " } ?: "") + name, style = StackUpTheme.type.bodyStrong, color = if (m == Match.Skip) c.ink2 else c.ink)
                     e.groups.forEach { g -> Muted(groupText(g, settings)) }
                 }
             }

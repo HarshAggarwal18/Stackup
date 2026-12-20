@@ -117,3 +117,33 @@ Verified
 - `./gradlew lintDebug testDebugUnitTest assembleRelease` → 93 tests, 0 failures; lint clean.
 - Screenshot of the Steps screen with two sources.
 Not verified (needs a phone): real source names from Samsung Health; the motion setting on a device.
+
+## 2026-12-20 — 1.3.0 (C final design)
+Done
+- New look from the signed-off "C final" canvas: dark-first, Barlow and Barlow Condensed (OFL), no shadows; lime only
+  for the main action and "more than last time", cyan for last time, coral for less, white fill for a choice made.
+  Fredoka and Nunito removed.
+- Navigation: Train (Today, Routines, Exercises) / History / Stats / Body; a Resume bar above the tabs while a workout runs.
+- Train → Today: week strip, plan line, "Next workout" with last time's numbers, body weight and steps tiles.
+- Workout: logging panel under the thumb (weight in plate steps with barbell plates per side, reps row with last
+  time marked, one Log button); rest timer takes over the panel; after a set, a tag shows what changed
+  (`SetChange`); per exercise a volume bar against last time.
+- Finish screen: "More than last time on X of Y lifts" (decided by top weight, then reps, time, distance; volume
+  alone does not decide), per-lift tags, records grouped by lift, "Make today's numbers the goals" only on request.
+- Stats: answer first ("Are you getting stronger?"), 8-week grid per lift (`domain/analytics/Overload`), e1RM chart
+  with lift picker, records, muscle sets and body map, totals. Body: weight with 7-day average, photos, measurements, steps.
+- Setup in four steps: you (name, kg/lb, cm/in), training (where, goal, experience, days), body and kit (weight, step
+  goal, Health Connect, bar, rest), plan ready. Goal sets starter rep ranges and experience sets starter set counts
+  (weighted plans only). New settings keys `train_goal`, `experience`.
+- Exercise page: muscle chips (filled = main, outlined = also works).
+- Start-up housekeeping now finishes before `catalogReady` (fixes a test race with the photo folder).
+Verified
+- `./gradlew testDebugUnitTest` → 111 tests, 0 failures (new: OverloadTest, SetChangeTest, ComparisonDirectionTest,
+  goal/experience starter tests, 4-step setup flow, panel and finish screenshots).
+- `./gradlew lintDebug` → 0 errors. `./gradlew assembleRelease` → success.
+- Screenshots checked: workout (panel and rest, light and dark), finish, setup steps, Train, Stats, Body, Steps,
+  History, Library, Settings, Features, 200% text.
+Not verified
+- On a phone: the panel with the keyboard, notifications at 0:00, Health Connect permission from setup.
+Next
+- Licensed exercise instructions; Ski Erg picture; Drive setup (owner).

@@ -34,7 +34,7 @@ fun CoachTip(key: String, text: String, modifier: Modifier = Modifier, mascot: M
     if (key in s.seenTips) return
     val scope = rememberCoroutineScope()
     val c = StackUpTheme.colors
-    StackCard(modifier.fillMaxWidth(), color = c.goldL) {
+    StackCard(modifier.fillMaxWidth(), color = c.surface2) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (s.showMascots) MascotImage(mascot, 72.dp, Modifier.padding(end = 10.dp), decorative = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

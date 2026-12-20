@@ -41,6 +41,8 @@ import io.github.harshaggarwal18.stackup.ui.components.SettingsAction
 import io.github.harshaggarwal18.stackup.ui.components.StackButton
 import io.github.harshaggarwal18.stackup.ui.components.StackCard
 import io.github.harshaggarwal18.stackup.ui.components.StackHeader
+import io.github.harshaggarwal18.stackup.ui.components.TabHeader
+import androidx.compose.ui.draw.clip
 import io.github.harshaggarwal18.stackup.ui.components.StackIconButton
 import io.github.harshaggarwal18.stackup.ui.components.StackIcons
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
@@ -80,33 +82,28 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
 }
 
 @Composable
-fun HistoryScreen(onOpenSettings: () -> Unit, onOpenSession: (String) -> Unit) {
+fun HistoryScreen(userName: String, onOpenSettings: () -> Unit, onOpenSession: (String) -> Unit) {
     val vm = appViewModel { HistoryViewModel(it) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val c = StackUpTheme.colors
     Column(Modifier.fillMaxSize()) {
-        StackHeader(
-            title = "History", tint = if (c.isDark) c.goldL else c.gold,
-            actions = { SettingsAction(onOpenSettings) },
-            bubble = { Bubble("Every plate you've stacked, day by day.", it) },
-            mascot = Mascot.CoachChartBoard,
-        )
-        ScreenBody(withMascot = true) {
+        TabHeader("History", userName, onOpenSettings)
+        ScreenBody(withMascot = false) {
             Calendar(ui, vm)
             if (ui.loaded && ui.items.isEmpty() && ui.selected == null) {
-                EmptyState(Mascot.BuddyThinking, "No workouts yet", "Finished workouts appear here, newest first. Start one from the Start plate below.")
+                EmptyState(Mascot.BuddyThinking, "No workouts yet", "Finished workouts appear here, newest first. Start one from Train.")
             }
             if (ui.items.isNotEmpty()) SectionLabel(ui.selected?.let { "Workouts on " + Fmt.day(it.toString()) } ?: "Recent workouts")
             ui.items.forEach { item ->
                 val s = item.row.session
-                StackCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = { onOpenSession(s.id) }, onClickLabel = "Open workout") {
-                    Column(Modifier.padding(14.dp)) {
+                StackCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { onOpenSession(s.id) }, onClickLabel = "Open workout") {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(s.name, Modifier.weight(1f), style = StackUpTheme.type.h3, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Muted(Fmt.day(s.localDate))
+                            Text(Fmt.day(s.localDate), style = StackUpTheme.type.label, color = c.ink2)
                         }
-                        Muted(listOfNotNull(s.endedAt?.let { Fmt.minutes(it - s.startedAt) }, "${item.row.setCount} sets", "${item.row.exerciseCount} exercises").joinToString(" · "))
-                        if (item.names.isNotEmpty()) Text(item.names.take(4).joinToString(", ") + if (item.names.size > 4) "…" else "", style = StackUpTheme.type.small, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(s.endedAt?.let { Fmt.minutes(it - s.startedAt) }, "${item.row.setCount} sets", "${item.row.exerciseCount} exercises").joinToString(", "), style = StackUpTheme.type.label, color = c.info, modifier = Modifier.padding(top = 2.dp))
+                        if (item.names.isNotEmpty()) Text(item.names.take(4).joinToString(", ") + if (item.names.size > 4) "…" else "", style = StackUpTheme.type.small, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -120,7 +117,7 @@ private fun Calendar(ui: HistoryUi, vm: HistoryViewModel) {
     val c = StackUpTheme.colors
     val today = LocalDate.now()
     StackCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StackIconButton(StackIcons.Back, "Previous month", { vm.shiftMonth(-1) })
                 Text(Fmt.month(ui.month.atDay(1)), Modifier.weight(1f), style = StackUpTheme.type.h3, color = c.ink, textAlign = TextAlign.Center)
@@ -139,13 +136,14 @@ private fun Calendar(ui: HistoryUi, vm: HistoryViewModel) {
                                 val day = ui.month.atDay(n)
                                 val has = day in ui.days
                                 val sel = day == ui.selected
+                                val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
                                 Box(
-                                    Modifier.fillMaxSize().background(if (has) c.teal else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                                        .border(if (sel || day == today) 2.dp else 0.dp, if (sel) c.ink else if (day == today) c.tealD else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+                                    Modifier.fillMaxSize().clip(shape).background(if (has) c.selected else androidx.compose.ui.graphics.Color.Transparent)
+                                        .border(if (sel || day == today) 2.dp else 0.dp, if (sel) c.info else if (day == today) c.action else androidx.compose.ui.graphics.Color.Transparent, shape)
                                         .selectable(sel, enabled = has, role = Role.Button) { vm.select(day) }
-                                        .semantics { contentDescription = Fmt.day(day.toString()) + if (has) ", workout" else "" },
+                                        .semantics { contentDescription = Fmt.day(day.toString()) + (if (has) ", workout" else "") + if (day == today) ", today" else "" },
                                     contentAlignment = Alignment.Center,
-                                ) { Text("$n", style = StackUpTheme.type.small, color = if (has) c.onBright else c.ink) }
+                                ) { Text("$n", style = StackUpTheme.type.numberS.copy(fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)), color = if (has) c.onSelected else c.ink2) }
                             }
                         }
                     }

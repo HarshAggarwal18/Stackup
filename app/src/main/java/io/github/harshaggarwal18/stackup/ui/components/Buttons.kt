@@ -1,15 +1,11 @@
 package io.github.harshaggarwal18.stackup.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -27,9 +23,12 @@ import androidx.compose.ui.unit.dp
 import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 
+/**
+ * Primary: lime, the one main action on a screen. Default: outlined. Soft: filled grey.
+ * Quiet: text only. Coral: destructive. Gold is kept as an alias of Primary.
+ */
 enum class ButtonKind { Primary, Default, Soft, Quiet, Coral, Gold }
 
-/** Pill button with the plate shadow. Large size is for the one main action on a screen. */
 @Composable
 fun StackButton(
     text: String,
@@ -42,28 +41,22 @@ fun StackButton(
 ) {
     val c = StackUpTheme.colors
     val (bg, fg) = when (kind) {
-        ButtonKind.Primary -> c.tealD to c.onTeal
-        ButtonKind.Default -> c.surface to c.ink
-        ButtonKind.Soft -> c.tealL to c.ink
+        ButtonKind.Primary, ButtonKind.Gold -> c.action to c.onAction
+        ButtonKind.Default -> Color.Transparent to c.ink
+        ButtonKind.Soft -> c.surface2 to c.ink
         ButtonKind.Quiet -> Color.Transparent to c.ink
-        ButtonKind.Coral -> c.coralD to c.onCoral
-        ButtonKind.Gold -> c.gold to c.onBright
+        ButtonKind.Coral -> c.lessTint to c.less
     }
-    val quiet = kind == ButtonKind.Quiet
-    val interaction = rememberInteraction()
-    val depth = if (quiet || !enabled) 0.dp else Dimens.shadowButton
-    val offset = pressDepth(interaction, depth)
+    val shape = if (large) Dimens.buttonShape else Dimens.chipShape
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = if (large) Dimens.touchLarge else Dimens.touch)
-            .plateShadow(depth - offset, Dimens.pill, c.shadow)
-            .pressable(offset)
-            .clip(Dimens.pill)
+            .clip(shape)
             .background(bg)
-            .then(if (quiet) Modifier else Modifier.border(BorderStroke(Dimens.stroke, c.line), Dimens.pill))
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.5f)
-            .padding(horizontal = if (large) 22.dp else 18.dp),
+            .then(if (kind == ButtonKind.Default) Modifier.border(Dimens.stroke, c.outline, shape) else Modifier)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
+            .padding(horizontal = if (large) 22.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides fg) {
@@ -78,7 +71,7 @@ fun StackButton(
     }
 }
 
-/** 48 dp round icon button; [boxed] gives it the bordered plate look. */
+/** 48 dp icon button; [boxed] gives it a filled square-ish background. */
 @Composable
 fun StackIconButton(
     icon: ImageVector,
@@ -90,20 +83,31 @@ fun StackIconButton(
     tint: Color? = null,
 ) {
     val c = StackUpTheme.colors
-    val interaction = rememberInteraction()
-    val depth = if (boxed) Dimens.shadowButton else 0.dp
-    val offset = pressDepth(interaction, depth)
-    val shape = Dimens.pill
+    val shape = if (boxed) RoundedCornerShape(16.dp) else CircleShape
     Box(
         modifier = modifier
             .size(Dimens.touch)
-            .plateShadow(depth - offset, shape, c.shadow)
-            .pressable(offset)
             .clip(shape)
-            .then(if (boxed) Modifier.background(background ?: c.surface).border(Dimens.stroke, c.line, shape) else Modifier)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .then(if (boxed || background != null) Modifier.background(background ?: c.surface2) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint ?: c.ink, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** The round initials button in the top corner that opens Settings. */
+@Composable
+fun InitialsButton(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = StackUpTheme.colors
+    val initials = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }
+    Box(
+        modifier.size(Dimens.touch).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Open settings", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(c.surface2), contentAlignment = Alignment.Center) {
+            if (initials.isEmpty()) Icon(StackIcons.Settings, "Settings", tint = c.info, modifier = Modifier.size(22.dp))
+            else Text(initials, style = StackUpTheme.type.bodyStrong.copy(fontSize = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp)), color = c.info)
+        }
     }
 }

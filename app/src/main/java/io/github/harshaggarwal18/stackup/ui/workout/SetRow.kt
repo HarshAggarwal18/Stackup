@@ -46,16 +46,18 @@ import io.github.harshaggarwal18.stackup.ui.common.StackField
 import io.github.harshaggarwal18.stackup.ui.components.StackIcons
 import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
+import io.github.harshaggarwal18.stackup.ui.components.Tag
+import io.github.harshaggarwal18.stackup.ui.components.TagTone
 
 /** Column header for a card's set rows. */
 @Composable
 fun SetHeader(fields: List<Field>, mass: MassUnit, dist: DistanceUnit, load: io.github.harshaggarwal18.stackup.data.db.entity.LoadConvention) {
     val c = StackUpTheme.colors
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        H("SET", Modifier.width(40.dp))
-        H("LAST TIME", Modifier.weight(1f))
+        H("Set", Modifier.width(40.dp))
+        H("Last time", Modifier.weight(1f))
         fields.forEach { f -> H(fieldLabel(f, mass, dist, load), Modifier.width(fieldWidth(fields)), TextAlign.Center) }
-        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { Icon(StackIcons.Check, null, Modifier.size(16.dp), tint = c.ink2) }
+        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { Text("Done", style = StackUpTheme.type.label, color = c.ink2) }
     }
 }
 
@@ -66,11 +68,11 @@ private fun H(t: String, m: Modifier, align: TextAlign = TextAlign.Start) =
 private fun fieldWidth(fields: List<Field>) = if (fields.size == 1) 96.dp else 72.dp
 
 private fun fieldLabel(f: Field, mass: MassUnit, dist: DistanceUnit, load: io.github.harshaggarwal18.stackup.data.db.entity.LoadConvention) = when (f) {
-    Field.LOAD -> (if (load == io.github.harshaggarwal18.stackup.data.db.entity.LoadConvention.BODYWEIGHT_PLUS) "+" else "") + mass.symbol.uppercase()
-    Field.ASSIST -> "−" + mass.symbol.uppercase()
-    Field.REPS -> "REPS"
-    Field.DURATION -> "TIME"
-    Field.DISTANCE -> Fmt.distanceSymbol(dist).uppercase()
+    Field.LOAD -> (if (load == io.github.harshaggarwal18.stackup.data.db.entity.LoadConvention.BODYWEIGHT_PLUS) "+" else "") + mass.symbol
+    Field.ASSIST -> "−" + mass.symbol
+    Field.REPS -> "Reps"
+    Field.DURATION -> "Time"
+    Field.DISTANCE -> Fmt.distanceSymbol(dist)
 }
 
 @Composable
@@ -87,11 +89,13 @@ fun SetRow(
     onEffort: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onLogNext: (() -> Unit)? = null,
+    settings: io.github.harshaggarwal18.stackup.data.prefs.Settings? = null,
 ) {
     val c = StackUpTheme.colors
     val s = row.set
     val tracking = card.se.trackingSnapshot
-    val bg = if (s.completed) c.sproutL else androidx.compose.ui.graphics.Color.Transparent
+    val bg = if (s.completed) c.surface2 else androidx.compose.ui.graphics.Color.Transparent
     Row(
         Modifier.fillMaxWidth().clip(Dimens.fieldShape).background(bg).padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,20 +107,33 @@ fun SetRow(
                 Modifier.size(34.dp, 44.dp).clip(Dimens.fieldShape).background(typeColor(s.setType)).clickable(onClickLabel = "Set options") { menu = true }
                     .semantics { contentDescription = "${Fmt.setTypeName(s.setType)} ${row.number}, options" },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = StackUpTheme.type.bodyStrong, color = if (s.setType == SetType.NORMAL) c.ink else c.onBright) }
-            DropdownMenu(menu, { menu = false }, containerColor = c.surface) {
+            ) { Text(label, style = StackUpTheme.type.bodyStrong, color = typeInk(s.setType)) }
+            DropdownMenu(menu, { menu = false }, containerColor = c.surface2) {
+                if (onLogNext != null && !s.completed) DropdownMenuItem(text = { Text("Log this set next", style = StackUpTheme.type.body) }, onClick = { onLogNext(); menu = false })
                 SetType.entries.forEach { t -> DropdownMenuItem(text = { Text(Fmt.setTypeName(t) + if (t == s.setType) "  ✓" else "", style = StackUpTheme.type.body) }, onClick = { onType(t); menu = false }) }
                 DropdownMenuItem(text = { Text("Effort (RPE / RIR)…", style = StackUpTheme.type.body) }, onClick = { onEffort(); menu = false })
                 DropdownMenuItem(text = { Text("Duplicate set", style = StackUpTheme.type.body) }, onClick = { onDuplicate(); menu = false })
-                DropdownMenuItem(text = { Text("Delete set", style = StackUpTheme.type.body, color = c.coralD) }, onClick = { onDelete(); menu = false })
+                DropdownMenuItem(text = { Text("Delete set", style = StackUpTheme.type.body, color = c.less) }, onClick = { onDelete(); menu = false })
             }
         }
         Column(
             Modifier.weight(1f).heightIn(min = 44.dp).clickable(enabled = row.last != null, onClickLabel = "Use last time's values", onClick = onUseLast).padding(end = 4.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         ) {
-            Text(row.last?.let { Fmt.setSummary(it, tracking, mass, dist) } ?: "—", style = StackUpTheme.type.small, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            targetText(s, tracking, mass, dist)?.let { Text("Goal $it", style = StackUpTheme.type.small, color = c.tealD, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            val change = if (s.completed) io.github.harshaggarwal18.stackup.domain.workout.SetChange.of(s, row.last) else null
+            if (change != null && settings != null) {
+                Tag(
+                    changeText(change, settings, dist),
+                    tone = when {
+                        change == io.github.harshaggarwal18.stackup.domain.workout.SetChange.Same -> TagTone.Neutral
+                        change.better == true -> TagTone.Up
+                        else -> TagTone.Down
+                    },
+                )
+            } else {
+                Text(row.last?.let { Fmt.setSummary(it, tracking, mass, dist) } ?: "First time", style = StackUpTheme.type.small, color = if (row.last != null) c.info else c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            targetText(s, tracking, mass, dist)?.let { Text("Goal $it", style = StackUpTheme.type.small, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             effortText(s)?.let { Text(it, style = StackUpTheme.type.small, color = c.ink2, maxLines = 1) }
         }
         fields.forEach { f ->
@@ -124,22 +141,29 @@ fun SetRow(
         }
         Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(44.dp).clip(Dimens.fieldShape).background(if (s.completed) c.tealD else c.surface)
-                    .border(Dimens.stroke, if (s.completed) c.tealD else c.line, Dimens.fieldShape)
+                Modifier.size(44.dp).clip(Dimens.fieldShape).background(if (s.completed) c.action else c.surface2)
                     .toggleable(s.completed, role = Role.Checkbox, onValueChange = { onToggle() })
                     .semantics { contentDescription = if (s.completed) "Set done" else "Mark set done" },
                 contentAlignment = Alignment.Center,
-            ) { Icon(StackIcons.Check, null, Modifier.size(24.dp), tint = if (s.completed) c.onTeal else c.ink2.copy(alpha = 0.4f)) }
+            ) { Icon(StackIcons.Check, null, Modifier.size(24.dp), tint = if (s.completed) c.onAction else c.ink3) }
         }
     }
 }
 
 @Composable
 private fun typeColor(t: SetType) = when (t) {
-    SetType.NORMAL -> StackUpTheme.colors.surface2
-    SetType.WARMUP -> StackUpTheme.colors.goldL
-    SetType.DROP -> StackUpTheme.colors.coralL
-    SetType.FAILURE -> StackUpTheme.colors.coral
+    SetType.NORMAL -> StackUpTheme.colors.surface3
+    SetType.WARMUP -> StackUpTheme.colors.infoTint
+    SetType.DROP -> StackUpTheme.colors.lessTint
+    SetType.FAILURE -> StackUpTheme.colors.less
+}
+
+@Composable
+private fun typeInk(t: SetType) = when (t) {
+    SetType.NORMAL -> StackUpTheme.colors.ink
+    SetType.WARMUP -> StackUpTheme.colors.info
+    SetType.DROP -> StackUpTheme.colors.less
+    SetType.FAILURE -> StackUpTheme.colors.onAction
 }
 
 private fun targetText(s: SessionSetEntity, tracking: io.github.harshaggarwal18.stackup.data.db.entity.Tracking, mass: MassUnit, dist: DistanceUnit): String? {
@@ -152,12 +176,12 @@ private fun targetText(s: SessionSetEntity, tracking: io.github.harshaggarwal18.
         t.loadMg?.let { Fmt.mass(it, mass) + " ${mass.symbol}" }, reps?.let { "$it reps" },
         t.durationMs?.let { Fmt.duration(it) }, t.distanceMm?.let { Fmt.distance(it, Fmt.distanceUnitFor(tracking, dist)) + " " + Fmt.distanceSymbol(Fmt.distanceUnitFor(tracking, dist)) },
     )
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
 }
 
 private fun effortText(s: SessionSetEntity): String? = listOfNotNull(
     s.rpeX10?.let { "RPE " + NumberText.plain(java.math.BigDecimal.valueOf(it.toLong(), 1)) }, s.rir?.let { "RIR $it" },
-).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+).takeIf { it.isNotEmpty() }?.joinToString(", ")
 
 /** One editable value. Keeps what the person types (e.g. "62.") and saves the parsed value immediately. */
 @Composable

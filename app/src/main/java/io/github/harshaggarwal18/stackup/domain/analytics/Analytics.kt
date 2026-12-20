@@ -201,6 +201,10 @@ object Analytics {
         val topLoadMg: Long?, val repsDiff: Int?, val volumeDiffMgReps: Long?, val durationDiffMs: Long?, val distanceDiffMm: Long?,
     ) {
         val isEmpty get() = listOf(topLoadMg, repsDiff, volumeDiffMgReps, durationDiffMs, distanceDiffMm).all { it == null }
+
+        /** +1 more than last time, -1 less, 0 the same: decided by the first change in top weight, then reps, time, distance. */
+        val direction: Int get() = listOf(topLoadMg, repsDiff?.toLong(), durationDiffMs, distanceDiffMm)
+            .firstOrNull { it != null && it != 0L }?.let { java.lang.Long.signum(it) } ?: 0
     }
 
     fun compare(se: SessionExerciseEntity, today: List<SessionSetEntity>, last: List<SessionSetEntity>): Comparison? {

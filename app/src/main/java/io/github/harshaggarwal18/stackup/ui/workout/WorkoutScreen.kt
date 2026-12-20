@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.height
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.harshaggarwal18.stackup.data.db.entity.SessionSetEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.TimerState
@@ -92,6 +97,8 @@ fun WorkoutScreen(
     var restFor by remember { mutableStateOf<String?>(null) }
     var effortFor by remember { mutableStateOf<SessionSetEntity?>(null) }
     var sessionNote by remember { mutableStateOf(false) }
+    var focusId by remember { mutableStateOf<String?>(null) }
+    val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
 
     LaunchedEffect(pickedIds) { if (!pickedIds.isNullOrEmpty()) { vm.addExercises(pickedIds); onPickedConsumed() } }
     LaunchedEffect(Unit) {
@@ -110,7 +117,7 @@ fun WorkoutScreen(
         Column(Modifier.fillMaxSize().imePadding()) {
             // Top bar: minimise, name + clock, finish.
             Row(Modifier.fillMaxWidth().background(c.bg).statusBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                StackIconButton(StackIcons.ChevronDown, if (ui.editing) "Back" else "Minimise workout", onBack)
+                StackIconButton(if (ui.editing) StackIcons.ChevronDown else StackIcons.Minimize, if (ui.editing) "Back" else "Minimise workout", onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
                     Text(session?.name ?: "", style = StackUpTheme.type.h2, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (session != null) ElapsedText(session.startedAt, session.endedAt)
@@ -124,9 +131,10 @@ fun WorkoutScreen(
                 EmptyState(Mascot.CoachScratchingHead, "Workout not found", "It may have been deleted.") { StackButton("Back", onBack) }
                 return@Column
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (ui.cards.isNotEmpty()) item("tip") {
-                    CoachTip("workout", "Type what you lifted, then tap ✓. Grey numbers are last time's: ✓ on an empty set uses them. Rest starts by itself.")
+                    CoachTip("workout_panel", "The panel at the bottom logs your next set: change the weight with the plate buttons, tap the reps, then Log. Cyan numbers are last time's. Rest starts by itself.")
                 }
                 if (ui.cards.isEmpty()) {
                     item("empty") { EmptyState(Mascot.CoachReadyThumbsUp, "Add your first exercise", "Search the library — barbell, yoga, dand-baithak and more.") }
@@ -145,6 +153,7 @@ fun WorkoutScreen(
                                 onToggle = { vm.toggleDone(row, card, settings.defaultRestS, settings.restSound || settings.restVibrate) },
                                 onUseLast = { vm.useLast(row) }, onType = { t -> vm.setType(row.set.id, t) }, onEffort = { effortFor = row.set },
                                 onDuplicate = { vm.duplicateSet(row.set.id) }, onDelete = { vm.deleteSet(row.set.id) },
+                                onLogNext = { focusId = row.set.id }, settings = settings,
                             )
                         },
                     )
@@ -164,9 +173,25 @@ fun WorkoutScreen(
                     if (ask) ConfirmDialog("Discard this workout?", "Nothing from it will be saved to your history.", "Discard", { ask = false; vm.discard() }, { ask = false }, destructive = true)
                 }
             }
+            SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+            }
+            // The thumb zone: rest takes over while it runs, otherwise the next set to log.
+            if (!ui.editing && !imeOpen) {
+                val timer = ui.timer
+                val current = currentRow(ui.cards, focusId)
+                if ((timer.state == TimerState.RUNNING || timer.state == TimerState.PAUSED)) {
+                    RestPanel(timer, settings, vm, context, current?.let { (card, row) -> card.se.nameSnapshot + ", set " + row.number })
+                } else if (current != null) {
+                    val (card, row) = current
+                    LogPanel(
+                        card, row, settings,
+                        onEdit = { f -> vm.editSet(row.set.id, f) },
+                        onType = { t -> vm.setType(row.set.id, t) },
+                        onLog = { focusId = null; vm.toggleDone(row, card, settings.defaultRestS, settings.restSound || settings.restVibrate) },
+                    )
+                }
+            }
         }
-        if (!ui.editing) RestBar(ui.timer, settings, vm, context, Modifier.align(Alignment.BottomCenter))
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp))
     }
 
     if (confirmFinish) {
@@ -199,7 +224,7 @@ private fun ElapsedText(startedAt: Long, endedAt: Long?) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     if (endedAt == null) LaunchedEffect(startedAt) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val ms = ((endedAt ?: now) - startedAt).coerceAtLeast(0)
-    Text(Fmt.duration(ms) + if (endedAt != null) " total" else "", style = StackUpTheme.type.small, color = StackUpTheme.colors.ink2)
+    Text(Fmt.duration(ms) + if (endedAt != null) " total" else "", style = StackUpTheme.type.small, color = if (endedAt == null) StackUpTheme.colors.info else StackUpTheme.colors.ink2)
 }
 
 @Composable
@@ -223,21 +248,21 @@ private fun ExerciseCard(
     var confirmRemove by remember { mutableStateOf(false) }
     StackCard(Modifier.fillMaxWidth()) {
         Row {
-            if (inSuperset) Box(Modifier.width(6.dp).fillMaxHeight().background(c.gold))
+            if (inSuperset) Box(Modifier.width(4.dp).fillMaxHeight().background(c.info))
             Column(Modifier.padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ExerciseThumb(card.exercise?.imageKey, 48.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         Text(card.se.nameSnapshot, style = StackUpTheme.type.h3, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (inSuperset) Tag("Superset", color = c.gold)
+                            if (inSuperset) Tag("Superset", tone = io.github.harshaggarwal18.stackup.ui.components.TagTone.Info)
                             val rest = card.se.restS ?: settings.defaultRestS
                             Muted(if (rest > 0) "Rest ${Fmt.duration(rest * 1000L)}" else "No rest timer")
                         }
                     }
                     Box {
                         StackIconButton(StackIcons.More, "Exercise options", { menu = true })
-                        DropdownMenu(menu, { menu = false }, containerColor = c.surface) {
+                        DropdownMenu(menu, { menu = false }, containerColor = c.surface2) {
                             if (card.se.exerciseId != null) Item("Details & history") { menu = false; onOpen() }
                             Item("Note for today") { menu = false; onNote() }
                             Item("Rest time") { menu = false; onRest() }
@@ -253,7 +278,7 @@ private fun ExerciseCard(
                 card.exercise?.caution?.let { NoteLine("Careful", it) }
                 if (card.rows.isNotEmpty()) SetHeader(fieldsFor(card), settings.massUnit, Fmt.distanceUnitFor(card.se.trackingSnapshot, settings.distanceUnit), card.se.loadConventionSnapshot)
                 card.rows.forEach { row(it) }
-                card.comparison?.let { cmp -> Comparison(cmp, card.se.trackingSnapshot, settings) }
+                card.comparison?.let { cmp -> Comparison(cmp, card, settings) }
                 StackButton("Add set", onAddSet, Modifier.fillMaxWidth().padding(top = 6.dp), kind = ButtonKind.Quiet, icon = StackIcons.Plus)
             }
         }
@@ -263,60 +288,15 @@ private fun ExerciseCard(
 
 @Composable
 private fun Item(text: String, danger: Boolean = false, onClick: () -> Unit) =
-    DropdownMenuItem(text = { Text(text, style = StackUpTheme.type.body, color = if (danger) StackUpTheme.colors.coralD else StackUpTheme.colors.ink) }, onClick = onClick)
+    DropdownMenuItem(text = { Text(text, style = StackUpTheme.type.body, color = if (danger) StackUpTheme.colors.less else StackUpTheme.colors.ink) }, onClick = onClick)
 
 @Composable
 private fun NoteLine(label: String, text: String) {
     val c = StackUpTheme.colors
     Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(c.surface2, Dimens.fieldShape).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Text(label.uppercase() + "  ", style = StackUpTheme.type.label, color = c.ink2)
+        Text("$label  ", style = StackUpTheme.type.label, color = c.ink2)
         Text(text, style = StackUpTheme.type.small, color = c.ink)
     }
-}
-
-/** Sticky rest timer. Shows the true time left, rebuilt from the saved start, every quarter second. */
-@Composable
-private fun RestBar(timer: io.github.harshaggarwal18.stackup.data.db.entity.RestTimerEntity, settings: Settings, vm: WorkoutViewModel, context: android.content.Context, modifier: Modifier) {
-    if (timer.state != TimerState.RUNNING && timer.state != TimerState.PAUSED) return
-    val c = StackUpTheme.colors
-    val container = appContainer()
-    var left by remember { mutableLongStateOf(container.restTimer.remainingMs(timer)) }
-    LaunchedEffect(timer) {
-        while (true) {
-            left = container.restTimer.remainingMs(timer)
-            if (timer.state == TimerState.RUNNING && left <= 0) {
-                if (settings.restVibrate) context.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE))
-                if (settings.restSound) runCatching {
-                    android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80).startTone(android.media.ToneGenerator.TONE_PROP_ACK, 300)
-                }
-                vm.timerDone()
-                break
-            }
-            delay(250)
-        }
-    }
-    Row(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).background(c.ink, Dimens.pill).padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StackIconButton(StackIcons.Timer, "Rest timer", {}, tint = c.bg)
-        Text(Fmt.duration(left + 999), Modifier.weight(1f), style = StackUpTheme.type.numberL, color = c.bg)
-        TimerChip("−15", "Remove 15 seconds") { vm.adjustTimer(-15) }
-        TimerChip("+15", "Add 15 seconds") { vm.adjustTimer(15) }
-        if (timer.state == TimerState.RUNNING) StackIconButton(StackIcons.Pause, "Pause rest", { vm.pauseTimer() }, tint = c.bg)
-        else StackIconButton(StackIcons.Play, "Resume rest", { vm.resumeTimer() }, tint = c.bg)
-        StackIconButton(StackIcons.Close, "Skip rest", { vm.skipTimer() }, tint = c.bg)
-    }
-}
-
-@Composable
-private fun TimerChip(text: String, label: String, onClick: () -> Unit) {
-    val c = StackUpTheme.colors
-    Box(
-        Modifier.padding(horizontal = 2.dp).size(48.dp).background(c.bg.copy(alpha = 0.14f), Dimens.pill)
-            .clickable(onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = StackUpTheme.type.bodyStrong, color = c.bg) }
 }
 
 @Composable
@@ -349,17 +329,39 @@ private fun EffortDialog(s: SessionSetEntity, onSave: (Int?, Int?) -> Unit, onDi
 
 
 /** "vs last time: top +2.5 kg · reps +3 · volume +120 kg". Plain differences, no advice. */
+/** Today against last time: a volume bar with last time's total marked in cyan, then what changed. */
 @Composable
-private fun Comparison(cmp: io.github.harshaggarwal18.stackup.domain.analytics.Analytics.Comparison, tracking: io.github.harshaggarwal18.stackup.data.db.entity.Tracking, settings: Settings) {
+private fun Comparison(cmp: io.github.harshaggarwal18.stackup.domain.analytics.Analytics.Comparison, card: ExerciseCardUi, settings: Settings) {
+    val c = StackUpTheme.colors
     val u = settings.massUnit
-    fun signed(v: Long, text: (Long) -> String) = when { v > 0 -> "+" + text(v); v < 0 -> "−" + text(-v); else -> "same" }
-    val parts = buildList {
-        cmp.topLoadMg?.let { add("top " + signed(it) { v -> Fmt.mass(v, u) + " " + u.symbol }) }
-        cmp.repsDiff?.let { add("reps " + signed(it.toLong()) { v -> v.toString() }) }
-        cmp.volumeDiffMgReps?.let { add("volume " + signed(it) { v -> Fmt.volume(v, u) }) }
-        cmp.durationDiffMs?.let { add("time " + signed(it) { v -> Fmt.duration(v) }) }
-        cmp.distanceDiffMm?.let { add("distance " + signed(it) { v -> Fmt.distanceWithUnit(v, Fmt.distanceUnitFor(tracking, settings.distanceUnit)) }) }
+    val tracking = card.se.trackingSnapshot
+    Column(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        cmp.volumeDiffMgReps?.let { diff ->
+            val today = card.rows.sumOf { io.github.harshaggarwal18.stackup.domain.workout.SetMath.volumeMgReps(card.se, it.set) }
+            val last = (today - diff).coerceAtLeast(0)
+            val max = maxOf(today, last).coerceAtLeast(1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Volume", style = StackUpTheme.type.label, color = c.ink2, modifier = Modifier.weight(1f))
+                Text(Fmt.volume(today, u) + " of last time's " + Fmt.volume(last, u), style = StackUpTheme.type.label, color = c.ink2)
+            }
+            androidx.compose.foundation.Canvas(
+                Modifier.fillMaxWidth().height(8.dp).semantics { contentDescription = "Volume ${Fmt.volume(today, u)}, last time ${Fmt.volume(last, u)}" },
+            ) {
+                val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                drawRoundRect(c.surface3, cornerRadius = r)
+                drawRoundRect(if (today > last) c.up else c.ink2, size = androidx.compose.ui.geometry.Size(size.width * today / max, size.height), cornerRadius = r)
+                val x = size.width * last / max
+                drawRect(c.info, topLeft = androidx.compose.ui.geometry.Offset((x - 1.5f).coerceIn(0f, size.width - 3f), -3f), size = androidx.compose.ui.geometry.Size(3f, size.height + 6f))
+            }
+        }
+        val tags = buildList {
+            cmp.topLoadMg?.takeIf { it != 0L }?.let { add((if (it > 0) "+" else "−") + Fmt.mass(kotlin.math.abs(it), u) + " " + u.symbol + " top set" to (it > 0)) }
+            cmp.repsDiff?.takeIf { it != 0 }?.let { add((if (it > 0) "+" else "−") + kotlin.math.abs(it) + " reps" to (it > 0)) }
+            cmp.durationDiffMs?.takeIf { it != 0L }?.let { add((if (it > 0) "+" else "−") + Fmt.duration(kotlin.math.abs(it)) to (it > 0)) }
+            cmp.distanceDiffMm?.takeIf { it != 0L }?.let { add((if (it > 0) "+" else "−") + Fmt.distanceWithUnit(kotlin.math.abs(it), Fmt.distanceUnitFor(tracking, settings.distanceUnit)) to (it > 0)) }
+        }
+        if (tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            tags.forEach { (t, up) -> Tag(t, tone = if (up) io.github.harshaggarwal18.stackup.ui.components.TagTone.Up else io.github.harshaggarwal18.stackup.ui.components.TagTone.Down) }
+        }
     }
-    if (parts.isEmpty()) return
-    io.github.harshaggarwal18.stackup.ui.components.Muted("vs last time: " + parts.joinToString(" · "), Modifier.padding(top = 6.dp))
 }

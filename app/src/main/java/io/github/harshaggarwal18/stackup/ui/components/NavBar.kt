@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,32 +44,26 @@ import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 
 enum class TopTab(val label: String, val icon: () -> ImageVector) {
-    Today("Today", { StackIcons.Today }),
-    Routines("Routines", { StackIcons.Routines }),
-    History("History", { StackIcons.History }),
-    Progress("Progress", { StackIcons.Progress }),
+    Train("Train", { StackIcons.Dumbbell }),
+    History("History", { StackIcons.Clock }),
+    Stats("Stats", { StackIcons.Chart }),
+    Body("Body", { StackIcons.Body }),
 }
 
-/**
- * Bottom navigation: four tabs with a raised "Start" plate in the middle, within thumb reach.
- * [onStart] null means Start is unavailable (shown dimmed and announced as such).
- */
+/** Bottom navigation: four tabs, the active one marked by a pill behind its icon. */
 @Composable
-fun StackNavBar(selected: TopTab, onSelect: (TopTab) -> Unit, onStart: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun StackNavBar(selected: TopTab, onSelect: (TopTab) -> Unit, modifier: Modifier = Modifier) {
     val c = StackUpTheme.colors
     Box(
         modifier
             .zIndex(1f)
             .fillMaxWidth()
-            .background(c.surface)
+            .background(c.bg)
             .drawBehind { drawLine(c.line, Offset(0f, 0f), Offset(size.width, 0f), Dimens.stroke.toPx()) }
             .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
-        Row(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val tabs = TopTab.entries
-            tabs.take(2).forEach { NavItem(it, it == selected, onSelect, Modifier.weight(1f)) }
-            StartPlate(onStart, Modifier.weight(1f))
-            tabs.drop(2).forEach { NavItem(it, it == selected, onSelect, Modifier.weight(1f)) }
+        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 8.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            TopTab.entries.forEach { NavItem(it, it == selected, onSelect, Modifier.weight(1f)) }
         }
     }
 }
@@ -81,57 +76,15 @@ private fun NavItem(tab: TopTab, selected: Boolean, onSelect: (TopTab) -> Unit, 
             .fillMaxHeight()
             .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(tab) }),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Box(
-            Modifier
-                .width(56.dp)
-                .height(30.dp)
-                .clip(CircleShape)
-                .then(if (selected) Modifier.background(c.tealL).border(Dimens.stroke, c.line, CircleShape) else Modifier),
+            Modifier.width(56.dp).height(30.dp).clip(CircleShape).then(if (selected) Modifier.background(c.surface3) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Icon(tab.icon(), contentDescription = null, tint = if (selected) c.ink else c.ink2, modifier = Modifier.size(22.dp))
         }
         NavLabel(tab.label, if (selected) c.ink else c.ink2)
-    }
-}
-
-@Composable
-private fun StartPlate(onStart: (() -> Unit)?, modifier: Modifier) {
-    val c = StackUpTheme.colors
-    val interaction = rememberInteraction()
-    val depth = if (onStart != null) Dimens.shadowCard else 0.dp
-    val offset = pressDepth(interaction, depth)
-    Box(
-        modifier
-            .fillMaxHeight()
-            .alpha(if (onStart != null) 1f else 0.45f)
-            .clickable(interactionSource = interaction, indication = null, enabled = onStart != null, role = Role.Button) { onStart?.invoke() }
-            .semantics { contentDescription = if (onStart != null) "Start a workout" else "Start a workout, not available yet" },
-    ) {
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = (-24).dp)
-                .size(68.dp)
-                .plateShadow(depth - offset, CircleShape, c.shadow)
-                .pressable(offset)
-                .clip(CircleShape)
-                .background(c.teal)
-                .border(Dimens.stroke, c.line, CircleShape)
-                .drawBehind {
-                    val inset = 8.dp.toPx()
-                    drawCircle(
-                        Color(0x8C17302C), radius = size.minDimension / 2 - inset,
-                        style = Stroke(Dimens.stroke.toPx()),
-                    )
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(18.dp).clip(CircleShape).background(c.bg).border(Dimens.stroke, c.line, CircleShape))
-        }
-        NavLabel("Start", c.ink, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
     }
 }
 

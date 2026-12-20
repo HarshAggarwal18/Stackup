@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,14 +32,13 @@ import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import io.github.harshaggarwal18.stackup.ui.theme.StackUpTheme
 
 /**
- * Screen header from the canvas: tinted block with a rounded bottom edge, a title row, and
- * optionally a character standing on the bottom edge (feet step over the border) next to a bubble.
- * Content below needs [Dimens.headerMascotOverhang] + 12 dp of top padding when a mascot is shown.
+ * Screen header: plain background, a title row, and optionally a guide line from a character
+ * (speech bubble beside a free-standing cut-out, never boxed). [tint] is kept for old call sites and ignored.
  */
 @Composable
 fun StackHeader(
     title: String,
-    tint: Color,
+    tint: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
     navigation: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
@@ -50,44 +50,48 @@ fun StackHeader(
         modifier = modifier
             .zIndex(1f)
             .fillMaxWidth()
-            .drawBehind {
-                val stroke = Dimens.stroke.toPx()
-                val r = 30.dp.toPx()
-                // Extend past the top and sides so only the rounded bottom edge shows a border.
-                val rr = RoundRect(-stroke, -stroke, size.width + stroke, size.height - stroke / 2, CornerRadius.Zero, CornerRadius.Zero, CornerRadius(r, r), CornerRadius(r, r))
-                val path = Path().apply { addRoundRect(rr) }
-                drawPath(path, tint)
-                drawPath(path, c.line, style = Stroke(stroke))
-            }
+            .background(c.bg)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(bottom = if (mascot != null) 0.dp else 12.dp),
+            .padding(bottom = 4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = if (navigation != null) 4.dp else 20.dp, end = 8.dp),
+            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = if (navigation != null) 4.dp else 20.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             navigation?.invoke()
             Text(
-                title, style = StackUpTheme.type.screenTitle, color = c.ink,
+                title, style = StackUpTheme.type.screenTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)), color = c.ink,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             actions()
         }
-        if (mascot != null || bubble != null) {
+        if (bubble != null) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (bubble != null) bubble(Modifier.weight(1f).padding(bottom = 22.dp)) else Row(Modifier.weight(1f)) {}
-                if (mascot != null) {
-                    MascotImage(
-                        mascot, Dimens.headerMascot, decorative = bubble != null,
-                        modifier = Modifier.offset(y = Dimens.headerMascotOverhang),
-                    )
-                }
+                bubble(Modifier.weight(1f).padding(bottom = 16.dp))
+                if (mascot != null) MascotImage(mascot, 96.dp, decorative = true)
             }
         }
+    }
+}
+
+/** Header of a bottom-bar tab: title and the initials button that opens Settings. */
+@Composable
+fun TabHeader(title: String, userName: String, onOpenSettings: () -> Unit, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    val c = StackUpTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(c.bg).windowInsetsPadding(WindowInsets.statusBars).height(64.dp).padding(start = 20.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (subtitle != null) Text(subtitle, style = StackUpTheme.type.label, color = c.ink2)
+            Text(title, style = StackUpTheme.type.screenTitle.copy(fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)), color = c.ink, modifier = Modifier.semantics { heading() })
+        }
+        actions()
+        InitialsButton(userName, onOpenSettings)
     }
 }

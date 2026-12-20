@@ -14,6 +14,7 @@ import io.github.harshaggarwal18.stackup.domain.analytics.PrEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -65,6 +66,24 @@ class StatsRepository(private val db: StackUpDatabase, private val time: TimeSou
             val stats = Analytics.exerciseStats(history(se.exerciseId!!), se.trackingSnapshot)
             stats.prs.filter { it.sessionId == sessionId }.map { ExercisePr(se.exerciseId, se.nameSnapshot, it) }
         }
+    }
+
+    /**
+     * The Stats grid: weighted lifts trained in the last [weeks] weeks, most-trained first, at most [limit].
+     * Only load-and-reps exercises, since e1RM needs both.
+     */
+    suspend fun overload(weeks: Int = 8, limit: Int = 6): List<io.github.harshaggarwal18.stackup.domain.analytics.OverloadRow> = withContext(Dispatchers.IO) {
+        val window = io.github.harshaggarwal18.stackup.domain.analytics.Overload.weeks(today(), weeks)
+        val since = window.first().atStartOfDay(time.zone()).toInstant().toEpochMilli()
+        loggedExercises.first()
+            .filter { it.exercise.tracking == io.github.harshaggarwal18.stackup.data.db.entity.Tracking.WEIGHT_REPS && it.lastAt >= since }
+            .sortedByDescending { it.sessions }
+            .take(limit * 2)
+            .mapNotNull { e ->
+                val best = io.github.harshaggarwal18.stackup.domain.analytics.Overload.weeklyBest(history(e.exercise.id))
+                io.github.harshaggarwal18.stackup.domain.analytics.Overload.row(e.exercise.id, e.exercise.name, best, window)
+            }
+            .take(limit)
     }
 
     suspend fun summary(from: LocalDate, to: LocalDate): PeriodSummary = withContext(Dispatchers.IO) {

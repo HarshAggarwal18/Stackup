@@ -160,6 +160,10 @@ class PhaseDTest {
     }
 
     @Test fun photoDeleteRemovesOnlyTheAppCopy() = runTest {
+        // The app's own start-up clean-up shares the photo folder: let it finish first so it can't race this test.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            (context as io.github.harshaggarwal18.stackup.StackUpApp).container.catalogReady.first { it }
+        }
         val body = BodyRepository(context, db, time)
         val f = File(body.photoDir, "p1.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val orphan = File(body.photoDir, "orphan.jpg").apply { writeBytes(byteArrayOf(1)) }

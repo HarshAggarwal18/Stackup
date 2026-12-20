@@ -155,7 +155,7 @@ fun PhotosScreen(onBack: () -> Unit) {
                                 if (compare) picked = if (selected) picked - p.id else (picked + p.id).takeLast(2) else viewing = p
                             },
                     )
-                    Text(Fmt.day(p.localDate) + (if (p.pose != null) " · " + poseName(p.pose) else ""), style = StackUpTheme.type.small, color = c.ink2)
+                    Text(Fmt.day(p.localDate) + (if (p.pose != null) ", " + poseName(p.pose) else ""), style = StackUpTheme.type.small, color = c.ink2)
                 }
             }
         }

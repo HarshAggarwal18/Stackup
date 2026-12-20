@@ -25,17 +25,17 @@ object StackUpTheme {
 private fun scheme(c: StackUpColors): ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        primary = c.tealD, onPrimary = c.onTeal, primaryContainer = c.tealL, onPrimaryContainer = c.ink,
-        secondary = c.coralD, onSecondary = c.onCoral, secondaryContainer = c.coralL, onSecondaryContainer = c.ink,
-        tertiary = c.gold, onTertiary = c.onBright, tertiaryContainer = c.goldL, onTertiaryContainer = c.ink,
+        primary = c.action, onPrimary = c.onAction, primaryContainer = c.surface3, onPrimaryContainer = c.ink,
+        secondary = c.info, onSecondary = c.onAction, secondaryContainer = c.infoTint, onSecondaryContainer = c.ink,
+        tertiary = c.up, onTertiary = c.onAction, tertiaryContainer = c.upTint, onTertiaryContainer = c.ink,
         background = c.bg, onBackground = c.ink,
         surface = c.surface, onSurface = c.ink, surfaceVariant = c.surface2, onSurfaceVariant = c.ink2,
-        surfaceContainerLowest = c.surface, surfaceContainerLow = c.surface, surfaceContainer = c.surface,
-        surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surface2,
-        outline = c.line, outlineVariant = c.soft,
-        error = if (c.isDark) Color(0xFFFFB4AB) else Color(0xFFB3261E),
-        onError = if (c.isDark) Color(0xFF690005) else Color.White,
-        scrim = Color(0x99000000),
+        surfaceContainerLowest = c.bg, surfaceContainerLow = c.surface, surfaceContainer = c.surface,
+        surfaceContainerHigh = c.surface2, surfaceContainerHighest = c.surface3,
+        outline = c.outline, outlineVariant = c.line,
+        error = c.less, onError = c.onAction,
+        scrim = Color(0x9E000000),
+        inverseSurface = c.ink, inverseOnSurface = c.bg, inversePrimary = c.action,
     )
 }
 

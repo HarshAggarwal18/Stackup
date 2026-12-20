@@ -16,8 +16,12 @@ class StarterRepository(private val db: StackUpDatabase, private val routines: R
     data class Created(val planName: String, val routines: List<Pair<String, String>>)
 
     /** Creates the routines (exercises missing from the catalog are left out) and starts the plan at its first day. */
-    suspend fun create(place: TrainPlace, daysPerWeek: Int): Created {
-        val plan = StarterPlans.forPlace(place, daysPerWeek)
+    suspend fun create(
+        place: TrainPlace, daysPerWeek: Int,
+        goal: io.github.harshaggarwal18.stackup.domain.start.TrainGoal = io.github.harshaggarwal18.stackup.domain.start.TrainGoal.MUSCLE,
+        experience: io.github.harshaggarwal18.stackup.domain.start.Experience = io.github.harshaggarwal18.stackup.domain.start.Experience.SOME,
+    ): Created {
+        val plan = StarterPlans.forPlace(place, daysPerWeek, goal, experience)
         val made = plan.routines.map { r ->
             val exercises = r.exercises.mapNotNull { s ->
                 val e = db.exerciseDao().getById(s.id) ?: return@mapNotNull null

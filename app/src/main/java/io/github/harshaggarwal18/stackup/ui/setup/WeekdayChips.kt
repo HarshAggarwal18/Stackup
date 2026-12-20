@@ -35,13 +35,13 @@ fun WeekdayChips(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit, m
             val full = d.getDisplayName(TextStyle.FULL, locale)
             Box(
                 Modifier.weight(1f).aspectRatio(1f).defaultMinSize(minHeight = 48.dp).clip(CircleShape)
-                    .background(if (on) c.teal else c.surface)
+                    .background(if (on) c.selected else c.surface)
                     .border(2.dp, c.line, CircleShape)
                     .toggleable(on, role = Role.Checkbox) { onChange(if (it) selected + d else selected - d) }
                     .semantics { contentDescription = full },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(d.getDisplayName(TextStyle.NARROW, locale), style = StackUpTheme.type.bodyStrong, color = if (on) c.onBright else c.ink)
+                Text(d.getDisplayName(TextStyle.NARROW, locale), style = StackUpTheme.type.bodyStrong, color = if (on) c.onSelected else c.ink)
             }
         }
     }
@@ -50,5 +50,5 @@ fun WeekdayChips(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit, m
 fun daysText(days: Set<DayOfWeek>): String = when (days.size) {
     0 -> "No training days picked"
     7 -> "Every day"
-    else -> days.sorted().joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) } + " · ${days.size} day${if (days.size == 1) "" else "s"} a week"
+    else -> days.sorted().joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) } + ": ${days.size} day${if (days.size == 1) "" else "s"} a week"
 }
