@@ -60,9 +60,9 @@ class PlanSwitchTest {
         val b = parse("Plan B", "Push,1,Barbell Bench Press,4,6,,", "Upper,1,Overhead Press (Standing),3,8,,")
         val impact = plans.impact(b, all(b))
         assertThat(impact.asks).isTrue()
-        assertThat(impact.updates).isEqualTo(1)
-        assertThat(impact.adds).isEqualTo(1)
-        assertThat(impact.removes).containsExactly("Pull", "Legs")
+        assertThat(impact.replaceAll.updates).isEqualTo(1)
+        assertThat(impact.replaceAll.adds).isEqualTo(1)
+        assertThat(impact.replaceAll.removes).containsExactly("Pull", "Legs")
 
         val r = plans.import(b, all(b), MassUnit.KG, replace = true)
         assertThat(listOf(r.updated, r.created, r.removed)).containsExactly(1, 1, 2).inOrder()
@@ -123,5 +123,79 @@ class PlanSwitchTest {
     @Test fun nothingToReplaceDoesNotAsk() = runTest {
         val a = parse("Plan A", *planA)
         assertThat(plans.impact(a, all(a)).asks).isFalse()
+    }
+
+    /** The owner's report: after Replace, routines from earlier imports, the starter routines and hand-made ones were still there. */
+    @Test fun replaceClearsEveryLeftoverUnlessYouKeepYourOwn() = runTest {
+        val own = routines.save(RoutineDraft(name = "My arms"))
+        routines.save(RoutineDraft(name = "Full body A", note = "Starter routine. Change, add or remove anything."))
+        val old = parse("Old plan", "Chest,1,Barbell Bench Press,3,8,,")
+        plans.import(old, all(old), MassUnit.KG)
+        plans.stop() // a plan that is no longer followed: its routine is a leftover
+        val a = parse("Plan A", *planA)
+        plans.import(a, all(a), MassUnit.KG)
+        assertThat(names()).hasSize(6)
+
+        val b = parse("Plan B", "Push,1,Barbell Bench Press,4,6,,", "Upper,1,Overhead Press (Standing),3,8,,")
+        val impact = plans.impact(b, all(b))
+        assertThat(impact.existing).isEqualTo(6)
+        assertThat(impact.own).isEqualTo(1)
+        assertThat(impact.replaceAll.removes).containsExactly("Pull", "Legs", "My arms", "Full body A", "Chest")
+        assertThat(impact.replaceKeepOwn.removes).containsExactly("Pull", "Legs", "Full body A", "Chest")
+
+        plans.import(b, all(b), MassUnit.KG, replace = true, keepOwn = true)
+        assertThat(names()).containsExactly("Push", "Upper", "My arms").inOrder()
+        assertThat(plans.paused.first()).isEmpty() // the paused "Old plan" lost its only routine
+        assertThat(routines.load(own)).isNotNull()
+
+        plans.import(b, all(b), MassUnit.KG, replace = true, keepOwn = false)
+        assertThat(names()).containsExactly("Push", "Upper").inOrder()
+    }
+
+    @Test fun repeatedWeeksShareOneRoutine() = runTest {
+        val rows = (1..8).flatMap { w ->
+            val squat = if (w <= 4) "3,5,60,kg" else "3,5,70,kg"
+            listOf("Plan,$w,1,Push,1,Barbell Bench Press,3,8,,", "Plan,$w,2,Legs,1,Barbell Back Squat,$squat", "Plan,$w,3,Rest,,,,,,")
+        }
+        val p = plans.parseText((listOf("plan,week,day,day_name,order,exercise,sets,reps,weight,unit") + rows).joinToString("\n"), MassUnit.KG)
+        assertThat(p.ok).isTrue()
+        val r = plans.import(p, all(p), MassUnit.KG)
+        assertThat(r.created).isEqualTo(3)
+        assertThat(names()).containsExactly("Push", "Legs · Week 1", "Legs · Week 5").inOrder()
+        val items = plans.state.first()!!.items
+        assertThat(items).hasSize(24)
+        assertThat(items.map { it.routineId }.filterNotNull().toSet()).hasSize(3)
+        assertThat(items[3].title).isEqualTo("Push · Week 2")
+        assertThat(items[3].routineId).isEqualTo(items[0].routineId)
+        assertThat(items[2].routineId).isNull()
+        // Keep my place stays in the same week even though weeks share routines.
+        repeat(6) { plans.skip() }
+        plans.import(p, all(p), MassUnit.KG, replace = true, keepPlace = true)
+        assertThat(plans.state.first()!!.next).isEqualTo(6)
+    }
+
+    @Test fun deletingARoutineKeepsThePlanWhole() = runTest {
+        val a = parse("Plan A", *planA)
+        plans.import(a, all(a), MassUnit.KG)
+        val ids = plans.state.first()!!.items.map { it.routineId!! }
+        plans.deleteRoutine(ids[0])
+        assertThat(plans.state.first()!!.items[0].let { it.routineId to it.title }).isEqualTo(null to "Push (deleted)")
+        plans.deleteRoutine(ids[1]); plans.deleteRoutine(ids[2])
+        assertThat(plans.state.first()).isNull()
+    }
+
+    @Test fun clearAllRoutinesKeepsWorkouts() = runTest {
+        val a = parse("Plan A", *planA)
+        plans.import(a, all(a), MassUnit.KG)
+        val s = (workouts.startRoutine(plans.state.first()!!.items[0].routineId!!, "w1") as StartResult.Started).session
+        workouts.finish(s.id)
+        val b = parse("Plan B", "Upper,1,Overhead Press (Standing),3,8,,")
+        plans.import(b, all(b), MassUnit.KG) // keep both: Plan A paused
+        routines.save(RoutineDraft(name = "My arms"))
+        assertThat(plans.clearAllRoutines()).isEqualTo(5)
+        assertThat(names()).isEmpty()
+        assertThat(plans.state.first()).isNull()
+        assertThat(plans.paused.first()).isEmpty()
+        assertThat(db.sessionDao().byId(s.id)).isNotNull()
     }
 }

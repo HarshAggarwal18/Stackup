@@ -166,3 +166,10 @@ Verified
 - `PlanRepository`: `impact()` (dry run), `import(replace, keepPlace)` in one transaction; Replace reuses same-name routines in place (old plan's first), deletes the old plan's others, keeps blank weight/rest/note from the reused routine; Keep both parks the old plan. Paused plans in `app_meta` key `paused_plans` (max 8): `paused`, `resume`, `forget`; `stop` and `begin` park the current plan.
 - `PlanImportScreen` ("Plans"): sticky bottom bar with reason text, folded weeks/days/notes/problems, Replace / Keep both dialog with Keep my place, paused plans list, compact start page. `preload` parameter for tests.
 - Tests: `PlanSwitchTest` (4), `PlanScreenTest` (2, screenshots p_*.png). The paste dialog's text field never goes idle under Robolectric, so the screen test loads the plan directly.
+
+## 2026-12-24 — 1.4.0 (clean replace, clear all, final pass)
+- Owner report: after Replace, earlier routines were still there; wants Clear all routines with a real confirmation; fix anything else left.
+- Root cause: Replace only removed the followed plan's routines; leftovers from earlier imports, starters and hand-made routines stayed, and with no followed plan import never asked.
+- `PlanRepository`: `layout()` (days with the same name and content share one routine), Replace removes every routine not reused (`keepOwn` keeps hand-made ones, told apart by the "From plan “" / "Starter routine" note), routines reordered to plan order, paused plans pruned; `impact()` gives both effects; `deleteRoutine()` (plan day becomes a rest day; empty plan stops); `clearAllRoutines()`.
+- UI: choice dialog always shown when routines exist, lists removals, switches for keep own / keep place; Routines → Clear all routines (switch + Delete all); Exercise page Add to workout bar (watches the open workout's exercises); paste dialog shows long pastes as a summary; `StackUpRoot` pads every non-tab screen above the navigation bar.
+- Tests: `PlanSwitchTest` (8), `PlanScreenTest` (4).

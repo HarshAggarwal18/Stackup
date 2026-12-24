@@ -132,11 +132,11 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit,
         }
     }
     LaunchedEffect(preload) { preload?.let { load(it) } }
-    fun runImport(p: ParsedPlan, replace: Boolean, keepPlace: Boolean, old: PlanState?) {
+    fun runImport(p: ParsedPlan, replace: Boolean, keepPlace: Boolean, keepOwn: Boolean, old: PlanState?) {
         busy = true; choice = null
         scope.launch {
             try {
-                val r = repo.import(p, matches.toMap(), settings.massUnit, replace, keepPlace)
+                val r = repo.import(p, matches.toMap(), settings.massUnit, replace, keepPlace, keepOwn)
                 done = buildString {
                     if (replace && (r.updated > 0 || r.removed > 0)) {
                         val parts = listOfNotNull(
@@ -290,7 +290,7 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit,
                         StackButton("Import", {
                             scope.launch {
                                 val im = repo.impact(p, matches.toMap())
-                                if (im.asks) choice = im else runImport(p, replace = false, keepPlace = false, old = null)
+                                if (im.asks) choice = im else runImport(p, replace = false, keepPlace = false, keepOwn = false, old = null)
                             }
                         }, Modifier.weight(1.4f), kind = ButtonKind.Primary, enabled = ready)
                     }
@@ -302,7 +302,7 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit,
         pasting = false
         scope.launch { load(repo.parseText(text, settings.massUnit)) }
     }
-    choice?.let { im -> plan?.let { p -> ImportChoiceDialog(p.name, im, onDismiss = { choice = null }) { replace, keep -> runImport(p, replace, keep, im.old) } } }
+    choice?.let { im -> plan?.let { p -> ImportChoiceDialog(p.name, im, onDismiss = { choice = null }) { replace, keep, own -> runImport(p, replace, keep, own, im.old) } } }
     if (confirmPause) active?.let { a ->
         ConfirmDialog(
             "Pause “${a.name}”?", "It moves to Paused plans at ${placeText(a).replaceFirstChar { it.lowercase() }}, so you can continue it later. Its routines stay in Routines.",
@@ -325,40 +325,46 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit,
     }
 }
 
-/** Replace the plan being followed (or routines with the same names), or keep both. Shown only when there is something to replace. */
+/** Replace your routines with the plan's, or keep both. Shown whenever you already have routines. */
 @Composable
-private fun ImportChoiceDialog(newName: String, im: ImportImpact, onDismiss: () -> Unit, onImport: (replace: Boolean, keepPlace: Boolean) -> Unit) {
+private fun ImportChoiceDialog(newName: String, im: ImportImpact, onDismiss: () -> Unit, onImport: (replace: Boolean, keepPlace: Boolean, keepOwn: Boolean) -> Unit) {
     val c = StackUpTheme.colors
     val old = im.old
     var replace by remember { mutableStateOf(true) }
+    var keepOwn by remember { mutableStateOf(false) }
     var keepPlace by remember { mutableStateOf(old != null && old.name.trim().equals(newName.trim(), ignoreCase = true)) }
+    val e = if (keepOwn) im.replaceKeepOwn else im.replaceAll
     val replaceText = buildString {
         val parts = listOfNotNull(
-            im.updates.takeIf { it > 0 }?.let { "updates ${plural(it, "routine")} with the same name" },
-            im.adds.takeIf { it > 0 }?.let { "adds ${plural(it, "new one", "new ones")}" },
-            im.removes.size.takeIf { it > 0 }?.let { n -> "removes $n from “${old?.name}” (${im.removes.take(3).joinToString(", ")}${if (n > 3) ", …" else ""})" },
+            e.updates.takeIf { it > 0 }?.let { "updates ${plural(it, "routine")} with the same name" },
+            e.adds.takeIf { it > 0 }?.let { "adds ${plural(it, "new one", "new ones")}" },
         )
-        append(parts.joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { "Follows the new plan" }).append(". ")
-        append("Weights the file leaves blank keep your current goals.")
+        append(parts.joinToString(" and ").replaceFirstChar { it.uppercase() }.ifEmpty { "Follows the new plan" }).append(". ")
+        if (e.removes.isEmpty()) append("Nothing is removed.")
+        else append("Removes ${plural(e.removes.size, "routine")}: ${e.removes.take(4).joinToString(", ")}${if (e.removes.size > 4) " and ${e.removes.size - 4} more" else ""}.")
+        if (e.updates > 0) append(" Weights the file leaves blank keep your current goals.")
     }
-    val keepText = "Adds ${plural(im.routines, "new routine")} next to the ones you have." +
+    val keepText = "Adds ${plural(im.routines, "routine")} next to your ${im.existing}." +
         (old?.let { " “${it.name}” is paused at ${placeText(it).replaceFirstChar { ch -> ch.lowercase() }}, so you can go back to it." } ?: "")
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.surface,
         shape = Dimens.cardShape,
-        title = { Text(if (old != null) "You're following “${old.name}”" else "You have routines with these names", style = StackUpTheme.type.h2, color = c.ink) },
+        title = { Text(if (old != null) "You're following “${old.name}”" else "You have ${plural(im.existing, "routine")}", style = StackUpTheme.type.h2, color = c.ink) },
         text = {
             Column(Modifier.selectableGroup().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceOption("Replace it", replaceText, replace) { replace = true }
+                ChoiceOption("Replace them", replaceText, replace) { replace = true }
                 ChoiceOption("Keep both", keepText, !replace) { replace = false }
-                if (replace && old != null) StackCard(Modifier.fillMaxWidth(), color = c.surface2) {
-                    SwitchRow("Keep my place", keepPlace, { keepPlace = it }, note = if (keepPlace) "Carry on at ${placeText(old).replaceFirstChar { it.lowercase() }}." else "Start the new plan at day 1.")
+                if (replace && (im.own > 0 || old != null)) StackCard(Modifier.fillMaxWidth(), color = c.surface2) {
+                    Column {
+                        if (im.own > 0) SwitchRow("Keep routines I made myself", keepOwn, { keepOwn = it }, note = "${plural(im.own, "routine")} you built by hand" + if (keepOwn) " stay as they are." else " will be removed.")
+                        if (old != null) SwitchRow("Keep my place", keepPlace, { keepPlace = it }, note = if (keepPlace) "Carry on at ${placeText(old).replaceFirstChar { it.lowercase() }}." else "Start the new plan at day 1.")
+                    }
                 }
                 Muted("Your workouts, records and charts never change.")
             }
         },
-        confirmButton = { StackButton(if (replace) "Replace" else "Import", { onImport(replace, replace && keepPlace) }, kind = ButtonKind.Primary) },
+        confirmButton = { StackButton(if (replace) "Replace" else "Import", { onImport(replace, replace && keepPlace, keepOwn) }, kind = ButtonKind.Primary) },
         dismissButton = { StackButton("Cancel", onDismiss, kind = ButtonKind.Quiet) },
     )
 }
@@ -501,8 +507,17 @@ private fun PasteDialog(onDismiss: () -> Unit, onRead: (String) -> Unit) {
                     val clip = (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
                     text = clip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty().take(2_000_000)
                 }, Modifier.fillMaxWidth())
-                StackField(text.take(4000), { text = it }, Modifier.fillMaxWidth(), hint = "plan,week,day,day_name,…", label = "Plan text", singleLine = false, minHeight = 160.dp)
-                if (text.length > 4000) Muted("${text.length} characters pasted (showing the start).")
+                // A long paste is not put in the text box: editing a cut-down copy would silently drop the rest of the plan.
+                if (text.length <= 4000) StackField(text, { text = it }, Modifier.fillMaxWidth(), hint = "plan,week,day,day_name,…", label = "Plan text", singleLine = false, minHeight = 160.dp)
+                else StackCard(Modifier.fillMaxWidth(), color = c.surface2) {
+                    Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${"%,d".format(text.length)} characters pasted", style = StackUpTheme.type.bodyStrong, color = c.ink)
+                            Muted(text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(60))
+                        }
+                        StackButton("Clear", { text = "" }, kind = ButtonKind.Quiet)
+                    }
+                }
             }
         },
         confirmButton = { StackButton("Read plan", { onRead(text) }, kind = ButtonKind.Primary, enabled = text.isNotBlank()) },

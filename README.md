@@ -43,7 +43,8 @@ certificate SHA-256 `15c3c751…3d0671`), so each release installs over the last
 - Steps from Health Connect (Samsung Health and other apps that share steps), 7-day, 30-day and 12-week views,
   and which apps the steps came from. Read-only, steps only.
 - Follows Android's "Remove animations" setting: no screen transitions or press movement when it is on.
-- Import a plan: Excel template + AI instructions → import → routines and "Next in your plan". Importing over a plan you follow asks: Replace (update same-name routines, remove the rest, optionally keep your place) or Keep both (the old plan is paused with its place and can be continued).
+- Import a plan: Excel template + AI instructions → import → routines and "Next in your plan". If you already have routines it asks: Replace them (every other routine is removed; optionally keep hand-made ones and your place in the plan) or Keep both (the old plan is paused with its place). Days that repeat across weeks share one routine.
+- Clear all routines (Train → Routines, bottom): needs a switch turned on before Delete all; workouts, records and charts stay.
   See [docs/PLAN_IMPORT.md](docs/PLAN_IMPORT.md). Export your routines to the same Excel format.
 - Your data: backup and restore to a file (photos optional), CSV export, optional Google Drive backup.
 - How numbers are counted: [docs/ANALYTICS.md](docs/ANALYTICS.md).

@@ -9,6 +9,7 @@ import io.github.harshaggarwal18.stackup.data.db.entity.AppMetaEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.EnteredUnit
 import io.github.harshaggarwal18.stackup.data.db.entity.ExerciseEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.LoadConvention
+import io.github.harshaggarwal18.stackup.data.db.entity.RoutineEntity
 import io.github.harshaggarwal18.stackup.data.db.entity.RoutineTint
 import io.github.harshaggarwal18.stackup.data.db.entity.SetTarget
 import io.github.harshaggarwal18.stackup.data.db.entity.Tracking
@@ -41,20 +42,24 @@ import java.io.OutputStream
     val current get() = items.getOrNull(next.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
 }
 
+/** What Replace would do: routines updated in place (same name), routines added, and the names of routines removed. */
+data class ReplaceEffect(val updates: Int, val adds: Int, val removes: List<String>)
+
 /** What an import will do to the routines you already have, shown before anything is saved. */
 data class ImportImpact(
     /** The plan being followed now, if any. */
     val old: PlanState?,
-    /** Routines the new plan makes. */
+    /** Routines the new plan makes (days that are the same share one). */
     val routines: Int,
-    /** With Replace: routines updated in place because they have the same name as a day of the new plan. */
-    val updates: Int,
-    /** With Replace: routines of the old plan that the new plan no longer has. */
-    val removes: List<String>,
+    /** Routines you have now. */
+    val existing: Int,
+    /** Of those, routines you made yourself (not from a plan or the starter routines). */
+    val own: Int,
+    val replaceAll: ReplaceEffect,
+    val replaceKeepOwn: ReplaceEffect,
 ) {
-    /** True when there is something to replace, so the person chooses Replace or Keep both. */
-    val asks get() = old != null || updates > 0
-    val adds get() = routines - updates
+    /** Anything to replace: the person chooses Replace or Keep both. */
+    val asks get() = existing > 0
 }
 
 /** What an import did. */
@@ -172,56 +177,87 @@ class PlanRepository(
 
     private fun key(x: String) = SearchQuery.fold(x).trim().replace(Regex("\\s+"), " ")
 
-    /** The routine name each day gets, or null for a day that makes no routine (a rest day, or every exercise left out). */
-    private fun titles(plan: ParsedPlan, matches: Map<String, Match>): List<String?> {
-        val multiWeek = plan.weeks > 1
-        return plan.days.map { day ->
-            if (day.rest || day.exercises.none { matches[it.ref] != null && matches[it.ref] != Match.Skip }) null
-            else (if (multiWeek) "${day.name} · Week ${day.week}" else day.name).take(60)
-        }
+    /**
+     * Which days build a routine and which reuse one. Days with the same name and the same exercises and sets share one routine,
+     * so an 8-week plan whose weeks repeat makes 4 routines, not 32. [titles] is set on the day a routine is built from;
+     * [owner] is that day's index for every day using it (null for rest days and days whose exercises were all left out).
+     */
+    private class Layout(val titles: List<String?>, val owner: List<Int?>) {
+        val builders get() = titles.indices.filter { titles[it] != null }
     }
 
-    private class Mapping(val old: PlanState?, val reuse: Map<Int, String>, val remove: List<Pair<String, String>>)
+    private fun layout(plan: ParsedPlan, matches: Map<String, Match>): Layout {
+        fun used(e: PlanExercise) = matches[e.ref].let { it != null && it != Match.Skip }
+        val n = plan.days.size
+        val titles = arrayOfNulls<String>(n)
+        val owner = arrayOfNulls<Int>(n)
+        val train = plan.days.indices.filter { i -> plan.days[i].let { !it.rest && it.exercises.any(::used) } }
+        train.groupBy { key(plan.days[it].name) }.values.forEach { days ->
+            val first = LinkedHashMap<List<Any?>, Int>()
+            days.forEach { i ->
+                val d = plan.days[i]
+                val sig = listOf<Any?>(d.note) + d.exercises.filter(::used).map { listOf(key(it.ref), it.superset, it.groups, it.notes) }
+                owner[i] = first.getOrPut(sig) { i }
+            }
+            first.values.forEach { i ->
+                val d = plan.days[i]
+                titles[i] = (if (first.size > 1 && plan.weeks > 1) "${d.name} · Week ${d.week}" else d.name).take(60)
+            }
+        }
+        return Layout(titles.toList(), owner.toList())
+    }
+
+    /** Routines made by hand: not from an imported plan and not a starter routine. */
+    private fun isOwn(r: RoutineEntity) = r.note.let { it == null || !(it.startsWith(PLAN_NOTE) || it.startsWith(STARTER_NOTE)) }
+
+    private class Mapping(val old: PlanState?, val reuse: Map<Int, String>, val remove: List<RoutineEntity>, val kept: List<RoutineEntity>)
 
     /**
-     * With [replace], each day reuses a routine with the same name: first from the plan being followed, then any other.
-     * Routines of the old plan that are not reused are removed. Routines that are not part of it and not reused stay.
+     * With [replace], each new routine reuses one with the same name (the followed plan's first) and every other routine is removed,
+     * except, with [keepOwn], the ones made by hand, which are then left untouched. Without [replace], nothing is reused or removed.
      */
-    private suspend fun mapping(plan: ParsedPlan, matches: Map<String, Match>, replace: Boolean): Mapping {
+    private suspend fun mapping(plan: ParsedPlan, matches: Map<String, Match>, replace: Boolean, keepOwn: Boolean): Mapping {
         val old = load()
-        if (!replace) return Mapping(old, emptyMap(), emptyList())
         val all = db.routineDao().observeAll().first()
-        val byId = all.associateBy { it.id }
-        val planIds = old?.items?.mapNotNull { it.routineId }?.distinct()?.filter { it in byId }.orEmpty()
-        val pool = (planIds + all.map { it.id }.filter { it !in planIds }).map { byId.getValue(it) }.toMutableList()
+        if (!replace) return Mapping(old, emptyMap(), emptyList(), all)
+        val planIds = old?.items?.mapNotNull { it.routineId }?.toSet().orEmpty()
+        val candidates = all.filter { !(keepOwn && isOwn(it)) }
+        val pool = (candidates.filter { it.id in planIds } + candidates.filter { it.id !in planIds }).toMutableList()
         val reuse = HashMap<Int, String>()
-        titles(plan, matches).forEachIndexed { i, t ->
-            t ?: return@forEachIndexed
-            val k = key(t)
+        val lay = layout(plan, matches)
+        lay.builders.forEach { i ->
+            val k = key(lay.titles[i]!!)
             pool.firstOrNull { key(it.name) == k }?.let { hit -> reuse[i] = hit.id; pool.remove(hit) }
         }
-        return Mapping(old, reuse, planIds.filter { it !in reuse.values }.map { it to byId.getValue(it).name })
+        return Mapping(old, reuse, pool.toList(), all.filter { keepOwn && isOwn(it) })
     }
 
-    /** What [import] with Replace would do, without changing anything. */
+    /** What [import] would do, without changing anything. */
     suspend fun impact(plan: ParsedPlan, matches: Map<String, Match>): ImportImpact = withContext(Dispatchers.IO) {
-        val m = mapping(plan, matches, replace = true)
-        ImportImpact(m.old, titles(plan, matches).count { it != null }, m.reuse.size, m.remove.map { it.second })
+        val made = layout(plan, matches).builders.size
+        fun effect(m: Mapping) = ReplaceEffect(m.reuse.size, made - m.reuse.size, m.remove.map { it.name })
+        val all = mapping(plan, matches, replace = true, keepOwn = false)
+        val keep = mapping(plan, matches, replace = true, keepOwn = true)
+        val existing = db.routineDao().observeAll().first()
+        ImportImpact(all.old, made, existing.size, existing.count(::isOwn), effect(all), effect(keep))
     }
 
     /**
-     * Makes one routine per training day and starts following the plan, in one transaction.
-     * [replace]: days update routines with the same name in place (their workout history stays linked), and the old plan's
-     * other routines are removed. A weight, rest time or note the file leaves blank keeps what that routine had.
-     * Otherwise the old plan and its routines stay, and the old plan is set aside with its place.
+     * Makes the plan's routines and starts following it, in one transaction.
+     * [replace]: routines with the same name are updated in place (their workout history stays linked) and every other routine is
+     * removed, except, with [keepOwn], routines made by hand. A weight, rest time or note the file leaves blank keeps what the
+     * updated routine had. Otherwise everything stays, and the old plan is paused with its place.
      * [keepPlace]: with [replace], carry on from the old plan's day and round instead of day 1.
-     * Workouts, records and charts are never changed: they keep their own copy of what was done.
+     * Workouts, records and charts are never changed: each workout keeps its own copy of what was done.
      */
-    suspend fun import(plan: ParsedPlan, matches: Map<String, Match>, unit: MassUnit, replace: Boolean = false, keepPlace: Boolean = false): ImportResult = withContext(Dispatchers.IO) {
+    suspend fun import(
+        plan: ParsedPlan, matches: Map<String, Match>, unit: MassUnit,
+        replace: Boolean = false, keepPlace: Boolean = false, keepOwn: Boolean = false,
+    ): ImportResult = withContext(Dispatchers.IO) {
         require(plan.ok) { "The plan has errors." }
         db.withTransaction {
-            val m = mapping(plan, matches, replace)
-            val titles = titles(plan, matches)
+            val m = mapping(plan, matches, replace, keepOwn)
+            val lay = layout(plan, matches)
             val created = HashMap<String, ExerciseEntity>()
             suspend fun exerciseFor(e: PlanExercise): ExerciseEntity? = when (val mt = matches[e.ref]) {
                 is Match.Existing -> mt.exercise
@@ -232,15 +268,11 @@ class PlanRepository(
                 }
                 Match.Skip, null -> null
             }
-            val items = ArrayList<PlanItem>()
             val tints = RoutineTint.entries
+            val built = HashMap<Int, String>()
             var updated = 0
-            plan.days.forEachIndexed { i, day ->
-                val title = titles[i]
-                if (title == null) {
-                    items += PlanItem(null, if (day.rest) (if (plan.weeks > 1) "${day.name} · Week ${day.week}" else day.name).take(60) else "${day.name.take(45)} (no exercises)")
-                    return@forEachIndexed
-                }
+            lay.builders.forEach { i ->
+                val day = plan.days[i]
                 val drafts = day.exercises.mapNotNull { pe ->
                     val ex = exerciseFor(pe) ?: return@mapNotNull null
                     val sets = pe.groups.flatMap { g -> List(g.sets) { RoutineSetDraft(setType = g.setType, target = target(g, ex, unit)) } }
@@ -250,25 +282,65 @@ class PlanRepository(
                         restS = pe.groups.firstNotNullOfOrNull { it.restS }, note = note, supersetKey = pe.superset?.toString(), sets = sets,
                     )
                 }
-                val note = listOfNotNull("From plan “${plan.name}”", day.note).joinToString("\n")
+                val note = listOfNotNull("$PLAN_NOTE${plan.name}”", day.note).joinToString("\n")
                 val reuse = m.reuse[i]?.let { routines.load(it) }
-                val draft = RoutineDraft(name = title, note = note, tint = tints[i % tints.size], exercises = drafts)
-                val id = routines.save(if (reuse == null) draft else { updated++; keepBlanks(draft.copy(id = reuse.id, tint = reuse.tint), reuse) })
-                items += PlanItem(id, title)
+                val draft = RoutineDraft(name = lay.titles[i]!!, note = note, tint = tints[built.size % tints.size], exercises = drafts)
+                built[i] = routines.save(if (reuse == null) draft else { updated++; keepBlanks(draft.copy(id = reuse.id, tint = reuse.tint), reuse) })
             }
-            m.remove.forEach { routines.delete(it.first) }
-            if (!replace) park(m.old)
+            val items = plan.days.mapIndexed { i, day ->
+                val label = (if (plan.weeks > 1) "${day.name} · Week ${day.week}" else day.name).take(60)
+                lay.owner[i]?.let { PlanItem(built.getValue(it), label) } ?: PlanItem(null, if (day.rest) label else "${day.name.take(45)} (no exercises)")
+            }
+            m.remove.forEach { routines.delete(it.id) }
+            if (replace) {
+                prunePaused(m.remove.map { it.id }.toSet())
+                // The plan's routines first, in plan order, then any kept ones.
+                routines.reorder(lay.builders.map { built.getValue(it) } + m.kept.map { it.id })
+            } else park(m.old)
             val old = m.old
             val next = if (replace && keepPlace && old != null && items.isNotEmpty()) {
-                val same = old.current?.routineId?.let { r -> items.indexOfFirst { it.routineId == r } } ?: -1
-                if (same >= 0) same else old.next.takeIf { it < items.size } ?: 0
+                // Same day number if it is still the same routine (weeks can share one), else where that routine is now.
+                val r = old.current?.routineId
+                val same = r?.let { id -> items.indexOfFirst { it.routineId == id } } ?: -1
+                when {
+                    old.next < items.size && (r == null || items[old.next].routineId == r) -> old.next
+                    same >= 0 -> same
+                    old.next < items.size -> old.next
+                    else -> 0
+                }
             } else 0
             save(
                 if (replace && keepPlace && old != null) PlanState(plan.name, items, next = next, lastSession = old.lastSession, round = old.round)
                 else PlanState(plan.name, items),
             )
-            val made = items.count { it.routineId != null }
-            ImportResult(created = made - updated, updated = updated, removed = m.remove.size, next = next)
+            ImportResult(created = built.size - updated, updated = updated, removed = m.remove.size, next = next)
+        }
+    }
+
+    /** Days of paused plans whose routine is in [deleted] become rest days; a paused plan with no routine left is dropped. */
+    private suspend fun prunePaused(deleted: Set<String>) {
+        if (deleted.isEmpty()) return
+        putPaused(pausedList().mapNotNull { p -> without(p, deleted).takeIf { s -> s.items.any { it.routineId != null } } })
+    }
+
+    private fun without(s: PlanState, deleted: Set<String>) =
+        s.copy(items = s.items.map { if (it.routineId != null && it.routineId in deleted) PlanItem(null, "${it.title.take(50)} (deleted)") else it })
+
+    /** Deletes one routine. A plan day that used it becomes a rest day; a plan left with no routine stops. Workouts stay. */
+    suspend fun deleteRoutine(id: String) = db.withTransaction {
+        routines.delete(id)
+        load()?.let { s -> val f = without(s, setOf(id)); save(f.takeIf { x -> x.items.any { it.routineId != null } }) }
+        prunePaused(setOf(id))
+    }
+
+    /** Deletes every routine and stops following any plan, paused ones included. Workouts, records and charts stay. Returns how many. */
+    suspend fun clearAllRoutines(): Int = withContext(Dispatchers.IO) {
+        db.withTransaction {
+            val all = db.routineDao().observeAll().first()
+            all.forEach { routines.delete(it.id) }
+            save(null)
+            putPaused(emptyList())
+            all.size
         }
     }
 
@@ -398,6 +470,9 @@ class PlanRepository(
 
     companion object {
         private const val KEY = "active_plan"
+        /** Start of the note on routines made from a plan; [STARTER_NOTE] starts the starter routines' note. */
+        const val PLAN_NOTE = "From plan “"
+        const val STARTER_NOTE = "Starter routine"
         private const val PAUSED = "paused_plans"
         private const val MAX_PAUSED = 8
         private val LIST = ListSerializer(PlanState.serializer())

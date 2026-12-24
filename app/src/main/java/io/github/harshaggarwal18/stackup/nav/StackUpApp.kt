@@ -1,5 +1,6 @@
 package io.github.harshaggarwal18.stackup.nav
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,7 +92,8 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
     val start: Any = remember { if (settings.setupDone) TrainRoute() else SetupRoute() }
     val openFeatures = { nav.navigate(FeaturesRoute) { launchSingleTop = true } }
     Column(Modifier.fillMaxSize().background(StackUpTheme.colors.bg)) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // Screens without the tab bar stop above Android's navigation buttons, so their last row and bottom buttons are never covered.
+        Box(Modifier.weight(1f).fillMaxWidth().then(if (tab == null) Modifier.navigationBarsPadding() else Modifier)) {
             val reduced = StackUpTheme.reducedMotion
             NavHost(
                 nav, startDestination = start,
@@ -156,7 +158,7 @@ fun StackUpRoot(settings: Settings, onSettingsChange: ((Settings) -> Settings) -
                         onPicked = { ids -> nav.previousBackStackEntry?.savedStateHandle?.set(PICKED, ArrayList(ids)); nav.popBackStack() },
                     )
                 }
-                composable<ExerciseRoute> { e -> ExerciseScreen(e.toRoute<ExerciseRoute>().id, settings, onBack = { nav.popBackStack() }, onOpenSession = openSession) }
+                composable<ExerciseRoute> { e -> ExerciseScreen(e.toRoute<ExerciseRoute>().id, settings, onBack = { nav.popBackStack() }, onOpenSession = openSession, onOpenWorkout = openWorkout) }
                 composable<CustomExerciseRoute> { CustomExerciseScreen(onBack = { nav.popBackStack() }, onCreated = { nav.popBackStack() }) }
                 composable<RoutineEditRoute> { e ->
                     RoutineEditScreen(

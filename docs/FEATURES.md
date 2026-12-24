@@ -9,7 +9,7 @@ The same list is in the app: Settings → Help → All features & how to use the
 |---|---|
 | Starter plan | Train → Today → Make my plan: where you train, your goal, experience and days, and your routines are ready. |
 | Plan from a trainer or AI | Train → Routines → Import a plan: copy the AI instructions or save the Excel template, then bring the filled plan back. |
-| New plan over an old one | Importing while you follow a plan asks: Replace (update same-name routines, keep your place if you like) or Keep both (old plan paused). |
+| New plan over an old one | Importing when you have routines asks: Replace them (all old ones go; keep your own or your place if you like) or Keep both. |
 | Paused plans | Train → Routines → Import a plan lists plans you paused. Continue picks one up at the same day. |
 | Next in your plan | Train → Today shows your next workout with last time's numbers. Missed a day? It simply waits. Skip day moves on. |
 | Weekly goal | Pick training days in Settings → You. The week strip on Today ticks off each workout. |
@@ -38,11 +38,13 @@ The same list is in the app: Settings → Help → All features & how to use the
 | Make a routine | Train → Routines → New routine, then add exercises and target sets and reps. |
 | Starter routines | Train → Routines → Starter routines adds a ready-made set for gym, dumbbells, bodyweight or yoga. |
 | Change a routine | Open it to rename, reorder, duplicate or delete. Past workouts never change. |
+| Clear all routines | Train → Routines → Clear all routines, at the bottom. Turn on the switch, then Delete all. Workouts stay. |
 | Export routines | Train → Routines → Import a plan → My routines saves them to Excel, to edit or share and bring back. |
 | Exercise library | Train → Exercises. Search by name or nickname, filter by muscle, equipment or type. |
 | Favourites and recents | Tap the star on an exercise, then use the ★ Favourites filter. Recently used ones come first. |
 | Custom exercises | Train → Exercises → New exercise. Choose what it tracks: weight, bodyweight, time or distance. |
 | Exercise page | Tap an exercise for its picture, muscles (filled = main), equipment, cautions, your note, history and records. |
+| Add to workout | On an exercise page, Add to workout puts it in the open workout, or starts a workout with it. |
 
 ## History and progress
 

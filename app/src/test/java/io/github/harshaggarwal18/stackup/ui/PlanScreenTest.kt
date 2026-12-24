@@ -24,6 +24,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performScrollTo
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -54,6 +58,37 @@ class PlanScreenTest {
         val a = c.plans.parseText(csv("Strength block", 1, listOf("Push", "Pull", "Legs")), MassUnit.KG)
         c.plans.import(a, c.plans.match(a).mapValues { Match.Existing(it.value!!) }, MassUnit.KG)
         c.plans.skip()
+        c.routines.save(io.github.harshaggarwal18.stackup.data.repo.RoutineDraft(name = "My arms"))
+        Unit
+    }
+
+    @Test fun clearAllNeedsTheSwitchFirst() {
+        compose.setContent { StackUpTheme(ThemeMode.DARK) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(StackUpTheme.colors.bg)) { io.github.harshaggarwal18.stackup.ui.routines.RoutinesPane({}, {}, {}, {}, {}) } } }
+        waitFor("My arms")
+        compose.onNodeWithText("Clear all routines").performScrollTo().performClick()
+        waitFor("Yes, delete all of them")
+        val delete = compose.onNode(hasText("Delete all") and hasClickAction())
+        delete.assertIsNotEnabled()
+        compose.onNodeWithText("Yes, delete all of them").performClick()
+        delete.assertIsEnabled()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/screenshots/p_clear_all.png")
+        delete.performClick()
+        waitFor("No routines yet")
+        runBlocking { org.junit.Assert.assertNull(c.plans.state.first()) }
+    }
+
+    @Test fun exercisePageStartsAWorkoutWithIt() {
+        var opened: String? = null
+        compose.setContent { StackUpTheme(ThemeMode.DARK) { io.github.harshaggarwal18.stackup.ui.library.ExerciseScreen("BB03", Settings(theme = ThemeMode.DARK), {}, {}, onOpenWorkout = { opened = it }) } }
+        waitFor("Start a workout with it")
+        compose.onRoot().captureRoboImage("build/screenshots/p_exercise_add.png")
+        compose.onNodeWithText("Start a workout with it").performClick()
+        compose.waitUntil(10_000) { opened != null }
+        val ids = runBlocking { c.database.sessionDao().exercises(opened!!).map { it.exerciseId } }
+        org.junit.Assert.assertEquals(listOf("BB03"), ids)
+        // Now it is in the open workout, so the button goes away.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Start a workout with it").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Add to workout").fetchSemanticsNodes().isEmpty() }
     }
 
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
@@ -80,7 +115,7 @@ class PlanScreenTest {
         compose.onRoot().captureRoboImage("build/screenshots/p_preview.png")
 
         import.performClick()
-        waitFor("Replace it")
+        waitFor("Replace them")
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/screenshots/p_replace.png")
     }

@@ -1,5 +1,8 @@
 package io.github.harshaggarwal18.stackup.ui.routines
 
+import io.github.harshaggarwal18.stackup.ui.theme.Dimens
+import io.github.harshaggarwal18.stackup.ui.components.SwitchRow
+import androidx.compose.material3.AlertDialog
 import io.github.harshaggarwal18.stackup.ui.components.TagTone
 import io.github.harshaggarwal18.stackup.ui.components.Tag
 import androidx.compose.foundation.border
@@ -61,7 +64,8 @@ class RoutinesViewModel(private val c: AppContainer) : ViewModel() {
     val routines = c.routines.routines.map<List<RoutineSummary>, List<RoutineSummary>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun duplicate(id: String) = viewModelScope.launch { c.routines.duplicate(id) }
-    fun delete(id: String) = viewModelScope.launch { c.routines.delete(id) }
+    fun delete(id: String) = viewModelScope.launch { c.plans.deleteRoutine(id) }
+    fun clearAll() = viewModelScope.launch { c.plans.clearAllRoutines() }
     fun move(id: String, delta: Int) = viewModelScope.launch {
         val ids = routines.value.orEmpty().map { it.routine.id }.toMutableList()
         val i = ids.indexOf(id); val j = (i + delta).coerceIn(0, ids.lastIndex)
@@ -109,7 +113,36 @@ fun RoutinesPane(onEdit: (String?) -> Unit, onOpenWorkout: (String) -> Unit, onO
                 StackButton("Import", onOpenPlan)
             }
         }
+        if (!list.isNullOrEmpty()) {
+            var clearing by remember { mutableStateOf(false) }
+            StackButton("Clear all routines", { clearing = true }, Modifier.fillMaxWidth().padding(top = 20.dp), kind = ButtonKind.Quiet, icon = StackIcons.Trash)
+            if (clearing) ClearAllDialog(list.size, onDismiss = { clearing = false }) { clearing = false; vm.clearAll() }
+        }
     }
+}
+
+/** Deleting every routine takes three taps: open, turn the switch on, then Delete all. */
+@Composable
+private fun ClearAllDialog(count: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val c = StackUpTheme.colors
+    var sure by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        shape = Dimens.cardShape,
+        title = { Text("Delete all ${if (count == 1) "1 routine" else "$count routines"}?", style = StackUpTheme.type.h2, color = c.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("This can't be undone. The plan you follow and any paused plans are cleared too.", style = StackUpTheme.type.body, color = c.ink)
+                Text("Your workouts, records, charts and body data stay. To keep a copy of the routines first, use Import a plan → My routines.", style = StackUpTheme.type.small, color = c.ink2)
+                StackCard(Modifier.fillMaxWidth(), color = c.surface2) {
+                    SwitchRow("Yes, delete all of them", sure, { sure = it })
+                }
+            }
+        },
+        confirmButton = { StackButton("Delete all", onConfirm, kind = ButtonKind.Coral, enabled = sure) },
+        dismissButton = { StackButton("Cancel", onDismiss, kind = ButtonKind.Quiet) },
+    )
 }
 
 @Composable
