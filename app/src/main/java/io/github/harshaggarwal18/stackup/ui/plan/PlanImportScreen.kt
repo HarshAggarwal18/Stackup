@@ -8,6 +8,29 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.harshaggarwal18.stackup.data.plan.ImportImpact
+import io.github.harshaggarwal18.stackup.data.plan.PlanState
+import io.github.harshaggarwal18.stackup.ui.components.StackIconButton
+import io.github.harshaggarwal18.stackup.ui.components.StackIcons
+import io.github.harshaggarwal18.stackup.ui.components.SwitchRow
+import io.github.harshaggarwal18.stackup.ui.theme.Dimens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,6 +44,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,23 +97,31 @@ fun groupText(g: PlanSetGroup, s: Settings): String {
     return parts.filter { it.isNotEmpty() }.joinToString(" ")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** "Day 3 of 6, round 2" */
+internal fun placeText(s: PlanState) = "Day ${s.next.coerceAtMost((s.items.size - 1).coerceAtLeast(0)) + 1} of ${s.items.size}" + (if (s.round > 1) ", round ${s.round}" else "")
+
+private fun plural(n: Int, one: String, many: String = one + "s") = "$n " + if (n == 1) one else many
+
+/** [preload]: a plan to show straight away (previews and tests). */
 @Composable
-fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit) {
+fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit, preload: ParsedPlan? = null) {
     val container = appContainer()
     val repo = container.plans
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = StackUpTheme.colors
     val active by repo.state.collectAsStateWithLifecycle(null)
+    val paused by repo.paused.collectAsStateWithLifecycle(emptyList())
     var plan by remember { mutableStateOf<ParsedPlan?>(null) }
     val matches = remember { mutableStateMapOf<String, Match>() }
     val suggestions = remember { mutableStateMapOf<String, List<ExerciseEntity>>() }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
-    var confirmStop by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf<Int?>(null) }
+    var confirmPause by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf<Int?>(null) }
+    var choice by remember { mutableStateOf<ImportImpact?>(null) }
+    var done by remember { mutableStateOf<String?>(null) }
 
     fun load(p: ParsedPlan) {
         plan = p; matches.clear(); suggestions.clear(); status = null
@@ -97,6 +129,29 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
             val found = repo.match(p)
             found.forEach { (ref, e) -> matches[ref] = if (e != null) Match.Existing(e) else Match.CreateCustom }
             found.filterValues { it == null }.keys.forEach { ref -> suggestions[ref] = repo.suggestions(ref) }
+        }
+    }
+    LaunchedEffect(preload) { preload?.let { load(it) } }
+    fun runImport(p: ParsedPlan, replace: Boolean, keepPlace: Boolean, old: PlanState?) {
+        busy = true; choice = null
+        scope.launch {
+            try {
+                val r = repo.import(p, matches.toMap(), settings.massUnit, replace, keepPlace)
+                done = buildString {
+                    if (replace && (r.updated > 0 || r.removed > 0)) {
+                        val parts = listOfNotNull(
+                            r.updated.takeIf { it > 0 }?.let { "${plural(it, "routine")} updated" },
+                            r.created.takeIf { it > 0 }?.let { "$it added" },
+                            r.removed.takeIf { it > 0 }?.let { "$it removed" },
+                        )
+                        append(parts.joinToString(", ").replaceFirstChar { it.uppercase() }).append(". ")
+                    } else append("${plural(r.created, "routine")} created. ")
+                    append(if (r.next > 0) "You carry on from day ${r.next + 1}. " else "Today shows day 1; finishing a workout moves the plan on, and a missed day never breaks it. ")
+                    if (!replace && old != null) append("“${old.name}” is paused with its place kept, so you can go back to it. ")
+                    append("Your workouts, records and charts are unchanged.")
+                }
+            } catch (e: Exception) { status = "Import failed: ${e.message}" }
+            busy = false
         }
     }
     val template = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX)) { uri: Uri? ->
@@ -111,7 +166,7 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
         scope.launch {
             status = runCatching {
                 val n = context.contentResolver.openOutputStream(uri, "wt")!!.use { repo.exportRoutines(it, settings.massUnit) }
-                "$n routines saved in the template format. Give the file to your AI or trainer to change, then open it here to bring it back."
+                "${plural(n, "routine")} saved in the template format. Give the file to your AI or trainer to change, then open it here to bring it back."
             }.getOrElse { "Could not save: ${it.message}" }
         }
     }
@@ -130,60 +185,115 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
     }
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
-        TopBar("Import a plan", onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TopBar("Plans", onBack)
+        val p = plan
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .then(if (p == null) Modifier.navigationBarsPadding() else Modifier).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             status?.let { StackCard(Modifier.fillMaxWidth(), color = c.surface2) { Text(it, Modifier.padding(14.dp), style = StackUpTheme.type.bodyStrong, color = c.ink) } }
-            active?.let { a ->
-                StackCard(Modifier.fillMaxWidth(), color = c.tealL) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Following “${a.name}”", style = StackUpTheme.type.h3, color = c.ink)
-                        Text("Next: ${a.current?.title ?: "—"} (day ${a.next + 1} of ${a.items.size}, round ${a.round})", style = StackUpTheme.type.body, color = c.ink)
-                        StackButton("Stop following this plan", { confirmStop = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Default)
-                    }
-                }
-            }
-            val p = plan
             if (p == null) {
-                Row {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("1. Get the template", style = StackUpTheme.type.h3, color = c.ink)
-                        Muted("An Excel file with a Plan sheet to fill, the rules, every exercise StackUp knows and an example. Give it to your trainer, or use the AI instructions with any chat assistant.")
+                active?.let { a ->
+                    StackCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Muted("Following")
+                                Text(a.name, style = StackUpTheme.type.h3, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(placeText(a) + (a.current?.title?.let { ". Next: $it" } ?: ""), style = StackUpTheme.type.body, color = c.ink2)
+                            }
+                            StackButton("Pause", { confirmPause = true }, kind = ButtonKind.Quiet)
+                        }
                     }
-                    MascotImage(Mascot.CoachWritingNotebook, 100.dp, decorative = true)
                 }
-                StackButton("Save Excel template", { template.launch("StackUp-plan-template.xlsx") }, Modifier.fillMaxWidth(), kind = ButtonKind.Primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StackButton("Copy AI instructions", {
-                        scope.launch {
-                            val text = repo.aiPrompt()
-                            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("StackUp plan instructions", text))
-                            status = "Copied. Paste into your AI chat, fill in your details at the top, and send."
+                if (paused.isNotEmpty()) {
+                    SectionLabel("Paused plans")
+                    paused.forEachIndexed { i, s ->
+                        StackCard(Modifier.fillMaxWidth()) {
+                            Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.name, style = StackUpTheme.type.bodyStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Muted(placeText(s))
+                                }
+                                StackButton("Continue", {
+                                    scope.launch { if (!repo.resume(i)) status = "None of “${s.name}”'s routines are left, so it was taken off the list." }
+                                }, kind = ButtonKind.Default)
+                                StackIconButton(StackIcons.Close, "Remove “${s.name}” from paused plans", { confirmForget = i })
+                            }
                         }
-                    }, Modifier.weight(1f))
-                    StackButton("Share", {
-                        scope.launch {
-                            val text = repo.aiPrompt()
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send instructions to"))
-                        }
-                    }, Modifier.weight(0.6f))
+                    }
                 }
-                StackButton("Export my routines to Excel", { export.launch("StackUp-my-routines.xlsx") }, Modifier.fillMaxWidth(), kind = ButtonKind.Quiet)
-                Muted("Same format, filled with the routines you already have, so they can be edited and imported back. Importing creates new routines; your current ones are not changed.")
-                Text("2. Bring the plan back", style = StackUpTheme.type.h3, color = c.ink, modifier = Modifier.padding(top = 8.dp))
-                Muted("Open the filled Excel or CSV file, or paste the AI's reply. Nothing is saved until you check the preview and tap Import.")
-                StackButton(if (busy) "Reading…" else "Open file (.xlsx or .csv)", { open.launch(arrayOf(XLSX, "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream", "*/*")) }, Modifier.fillMaxWidth(), enabled = !busy)
-                StackButton("Paste AI reply", { pasting = true }, Modifier.fillMaxWidth())
+                StackCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("1. Make the plan", style = StackUpTheme.type.h3, color = c.ink)
+                                Muted("Give the instructions to any AI chat, or the Excel template to your trainer.")
+                            }
+                            MascotImage(Mascot.CoachWritingNotebook, 72.dp, decorative = true)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StackButton("Copy AI instructions", {
+                                scope.launch {
+                                    val text = repo.aiPrompt()
+                                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("StackUp plan instructions", text))
+                                    status = "Copied. Paste into your AI chat, fill in your details at the top, and send."
+                                }
+                            }, Modifier.weight(1f), icon = StackIcons.Copy)
+                            StackIconButton(StackIcons.Share, "Share AI instructions", {
+                                scope.launch {
+                                    val text = repo.aiPrompt()
+                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send instructions to"))
+                                }
+                            })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StackButton("Excel template", { template.launch("StackUp-plan-template.xlsx") }, Modifier.weight(1f), kind = ButtonKind.Quiet, icon = StackIcons.Download)
+                            StackButton("My routines", { export.launch("StackUp-my-routines.xlsx") }, Modifier.weight(1f), kind = ButtonKind.Quiet, icon = StackIcons.Download)
+                        }
+                        Muted("“My routines” saves the routines you have in the same format, so an AI or trainer can change them and you bring them back.")
+                    }
+                }
+                StackCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("2. Bring it back", style = StackUpTheme.type.h3, color = c.ink)
+                        Muted("Nothing is saved until you check it and tap Import.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StackButton(if (busy) "Reading…" else "Open file", { open.launch(arrayOf(XLSX, "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream", "*/*")) }, Modifier.weight(1f), kind = ButtonKind.Primary, icon = StackIcons.File, enabled = !busy)
+                            StackButton("Paste reply", { pasting = true }, Modifier.weight(1f), icon = StackIcons.Paste)
+                        }
+                    }
+                }
             } else {
                 Preview(p, settings, matches, suggestions)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StackButton("Start over", { plan = null }, Modifier.weight(1f), kind = ButtonKind.Quiet)
-                    StackButton("Import", {
-                        busy = true
-                        scope.launch {
-                            try { done = repo.import(p, matches.toMap(), settings.massUnit) } catch (e: Exception) { status = "Import failed: ${e.message}" }
-                            busy = false
-                        }
-                    }, Modifier.weight(1.4f), kind = ButtonKind.Primary, enabled = p.ok && !busy && matches.size == p.exerciseRefs.size)
+            }
+        }
+        if (p != null) {
+            // Always on screen, above Android's navigation bar, however long the plan is.
+            val errors = p.issues.count { it.error }
+            val checking = matches.size < p.exerciseRefs.size
+            val ready = p.ok && !busy && !checking
+            Column(Modifier.fillMaxWidth().background(c.bg)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+                Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!ready) Text(
+                        when {
+                            busy -> "Importing…"
+                            errors > 0 -> "Fix ${plural(errors, "problem")} in the file first, then open it again."
+                            !p.ok -> "This file has no workout days."
+                            else -> "Checking exercises…"
+                        },
+                        style = StackUpTheme.type.small, color = if (errors > 0) c.less else c.ink2,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StackButton("Start over", { plan = null }, Modifier.weight(1f), kind = ButtonKind.Quiet)
+                        StackButton("Import", {
+                            scope.launch {
+                                val im = repo.impact(p, matches.toMap())
+                                if (im.asks) choice = im else runImport(p, replace = false, keepPlace = false, old = null)
+                            }
+                        }, Modifier.weight(1.4f), kind = ButtonKind.Primary, enabled = ready)
+                    }
                 }
             }
         }
@@ -192,15 +302,99 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
         pasting = false
         scope.launch { load(repo.parseText(text, settings.massUnit)) }
     }
-    if (confirmStop) ConfirmDialog("Stop following the plan?", "Its routines stay in Routines; Today just stops suggesting the next day.", "Stop", { confirmStop = false; scope.launch { repo.stop() } }, { confirmStop = false })
-    done?.let { n ->
+    choice?.let { im -> plan?.let { p -> ImportChoiceDialog(p.name, im, onDismiss = { choice = null }) { replace, keep -> runImport(p, replace, keep, im.old) } } }
+    if (confirmPause) active?.let { a ->
+        ConfirmDialog(
+            "Pause “${a.name}”?", "It moves to Paused plans at ${placeText(a).replaceFirstChar { it.lowercase() }}, so you can continue it later. Its routines stay in Routines.",
+            "Pause", { confirmPause = false; scope.launch { repo.stop() } }, { confirmPause = false },
+        )
+    }
+    confirmForget?.let { i ->
+        val s = paused.getOrNull(i)
+        if (s == null) confirmForget = null
+        else ConfirmDialog("Remove “${s.name}” from paused plans?", "Its place is forgotten. Its routines stay in Routines, and your workouts are not changed.", "Remove", { confirmForget = null; scope.launch { repo.forget(i) } }, { confirmForget = null }, destructive = true)
+    }
+    done?.let { text ->
         AlertDialog(
             onDismissRequest = { done = null; onDone() },
             containerColor = c.surface,
-            title = { Text("Plan imported", style = StackUpTheme.type.h2, color = c.ink) },
-            text = { Text("$n routines created. Today now shows the next day of your plan; finishing it moves the plan on. A missed day never breaks it.", style = StackUpTheme.type.body, color = c.ink) },
+            title = { Text("Plan ready", style = StackUpTheme.type.h2, color = c.ink) },
+            text = { Text(text, style = StackUpTheme.type.body, color = c.ink) },
             confirmButton = { StackButton("Go to Today", { done = null; onDone() }, kind = ButtonKind.Primary) },
         )
+    }
+}
+
+/** Replace the plan being followed (or routines with the same names), or keep both. Shown only when there is something to replace. */
+@Composable
+private fun ImportChoiceDialog(newName: String, im: ImportImpact, onDismiss: () -> Unit, onImport: (replace: Boolean, keepPlace: Boolean) -> Unit) {
+    val c = StackUpTheme.colors
+    val old = im.old
+    var replace by remember { mutableStateOf(true) }
+    var keepPlace by remember { mutableStateOf(old != null && old.name.trim().equals(newName.trim(), ignoreCase = true)) }
+    val replaceText = buildString {
+        val parts = listOfNotNull(
+            im.updates.takeIf { it > 0 }?.let { "updates ${plural(it, "routine")} with the same name" },
+            im.adds.takeIf { it > 0 }?.let { "adds ${plural(it, "new one", "new ones")}" },
+            im.removes.size.takeIf { it > 0 }?.let { n -> "removes $n from “${old?.name}” (${im.removes.take(3).joinToString(", ")}${if (n > 3) ", …" else ""})" },
+        )
+        append(parts.joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { "Follows the new plan" }).append(". ")
+        append("Weights the file leaves blank keep your current goals.")
+    }
+    val keepText = "Adds ${plural(im.routines, "new routine")} next to the ones you have." +
+        (old?.let { " “${it.name}” is paused at ${placeText(it).replaceFirstChar { ch -> ch.lowercase() }}, so you can go back to it." } ?: "")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        shape = Dimens.cardShape,
+        title = { Text(if (old != null) "You're following “${old.name}”" else "You have routines with these names", style = StackUpTheme.type.h2, color = c.ink) },
+        text = {
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceOption("Replace it", replaceText, replace) { replace = true }
+                ChoiceOption("Keep both", keepText, !replace) { replace = false }
+                if (replace && old != null) StackCard(Modifier.fillMaxWidth(), color = c.surface2) {
+                    SwitchRow("Keep my place", keepPlace, { keepPlace = it }, note = if (keepPlace) "Carry on at ${placeText(old).replaceFirstChar { it.lowercase() }}." else "Start the new plan at day 1.")
+                }
+                Muted("Your workouts, records and charts never change.")
+            }
+        },
+        confirmButton = { StackButton(if (replace) "Replace" else "Import", { onImport(replace, replace && keepPlace) }, kind = ButtonKind.Primary) },
+        dismissButton = { StackButton("Cancel", onDismiss, kind = ButtonKind.Quiet) },
+    )
+}
+
+@Composable
+private fun ChoiceOption(title: String, body: String, selected: Boolean, onSelect: () -> Unit) {
+    val c = StackUpTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(Dimens.cardShape).background(if (selected) c.surface2 else Color.Transparent)
+            .border(1.dp, if (selected) c.selected else c.line, Dimens.cardShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.padding(top = 2.dp).size(20.dp).clip(CircleShape).border(2.dp, if (selected) c.selected else c.ink3, CircleShape), contentAlignment = Alignment.Center) {
+            if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(c.selected))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = StackUpTheme.type.bodyStrong, color = c.ink)
+            Text(body, style = StackUpTheme.type.small, color = c.ink2)
+        }
+    }
+}
+
+/** A row that opens and closes, with a chevron; the whole row is the touch target. */
+@Composable
+private fun Expander(title: String, sub: String?, open: Boolean, onToggle: () -> Unit, strong: Boolean = true) {
+    val c = StackUpTheme.colors
+    Row(
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).clickable(onClickLabel = if (open) "Hide" else "Show", onClick = onToggle).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = if (strong) StackUpTheme.type.bodyStrong else StackUpTheme.type.body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            sub?.let { Muted(it) }
+        }
+        Icon(StackIcons.ChevronDown, null, Modifier.size(20.dp).rotate(if (open) 180f else 0f), tint = c.ink2)
     }
 }
 
@@ -208,31 +402,31 @@ fun PlanImportScreen(settings: Settings, onBack: () -> Unit, onDone: () -> Unit)
 @Composable
 private fun Preview(p: ParsedPlan, settings: Settings, matches: MutableMap<String, Match>, suggestions: Map<String, List<ExerciseEntity>>) {
     val c = StackUpTheme.colors
-    Text(p.name, style = StackUpTheme.type.screenTitle, color = c.ink)
-    Muted("${p.days.count { !it.rest }} workout days" + (if (p.days.any { it.rest }) ", ${p.days.count { it.rest }} rest days" else "") + (if (p.weeks > 1) ", ${p.weeks} weeks" else ", repeats"))
+    val workouts = p.days.count { !it.rest }
+    val rests = p.days.count { it.rest }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(p.name.ifBlank { "Plan" }, style = StackUpTheme.type.h2, color = c.ink)
+        Muted(plural(workouts, "workout day") + (if (rests > 0) ", ${plural(rests, "rest day")}" else "") + (if (p.weeks > 1) ", ${p.weeks} weeks" else ", repeats") + ". Tap a day to see its sets.")
+    }
     val errors = p.issues.filter { it.error }
     val warnings = p.issues.filter { !it.error }
-    if (errors.isNotEmpty()) StackCard(Modifier.fillMaxWidth(), color = c.coralL) {
+    var allErrors by remember(p) { mutableStateOf(false) }
+    if (errors.isNotEmpty()) StackCard(Modifier.fillMaxWidth(), color = c.lessTint) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Fix these first (${errors.size})", style = StackUpTheme.type.h3, color = c.ink)
-            errors.take(30).forEach { Text((if (it.row > 0) "Row ${it.row}: " else "") + it.message, style = StackUpTheme.type.small, color = c.ink) }
-        }
-    }
-    if (warnings.isNotEmpty()) StackCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Notes (${warnings.size})", style = StackUpTheme.type.bodyStrong, color = c.ink)
-            warnings.take(20).forEach { Muted((if (it.row > 0) "Row ${it.row}: " else "") + it.message) }
+            Text("Fix these in the file (${errors.size})", style = StackUpTheme.type.h3, color = c.ink)
+            errors.take(if (allErrors) 50 else 3).forEach { Text((if (it.row > 0) "Row ${it.row}: " else "") + it.message, style = StackUpTheme.type.small, color = c.ink) }
+            if (errors.size > 3) StackButton(if (allErrors) "Show fewer" else "Show all ${errors.size}", { allErrors = !allErrors }, kind = ButtonKind.Quiet)
         }
     }
     val unmatched = p.exerciseRefs.filter { (matches[it] as? Match.Existing) == null }
     if (unmatched.isNotEmpty()) {
-        SectionLabel("Exercises to check")
+        SectionLabel("Exercises to check (${unmatched.size})")
         unmatched.forEach { ref ->
             StackCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("“$ref” is not in StackUp's list", style = StackUpTheme.type.bodyStrong, color = c.ink)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        suggestions[ref].orEmpty().forEach { e -> ToggleChip(e.name, false, { matches[ref] = Match.Existing(e) }) }
+                        suggestions[ref].orEmpty().take(3).forEach { e -> ToggleChip(e.name, false, { matches[ref] = Match.Existing(e) }) }
                         ToggleChip("Create it", matches[ref] == Match.CreateCustom, { matches[ref] = Match.CreateCustom })
                         ToggleChip("Leave out", matches[ref] == Match.Skip, { matches[ref] = Match.Skip })
                     }
@@ -240,22 +434,56 @@ private fun Preview(p: ParsedPlan, settings: Settings, matches: MutableMap<Strin
             }
         }
     }
-    SectionLabel("Days")
-    p.days.forEach { d ->
+    if (warnings.isNotEmpty()) {
+        var open by remember(p) { mutableStateOf(false) }
         StackCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text((if (p.weeks > 1) "Week ${d.week}, " else "") + "Day ${d.day}: ${d.name}", style = StackUpTheme.type.h3, color = c.ink)
-                if (d.rest) Muted("Rest day")
-                d.note?.let { Muted(it) }
-                d.exercises.forEach { e ->
-                    val m = matches[e.ref]
-                    val name = when (m) { is Match.Existing -> m.exercise.name; Match.Skip -> "${e.ref} (left out)"; else -> "${e.ref} (new)" }
-                    Text((e.superset?.let { "$it: " } ?: "") + name, style = StackUpTheme.type.bodyStrong, color = if (m == Match.Skip) c.ink2 else c.ink)
-                    e.groups.forEach { g -> Muted(groupText(g, settings)) }
+            Column {
+                Expander("Notes about the file (${warnings.size})", "Nothing to fix; tap to read", open, { open = !open })
+                if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    warnings.take(30).forEach { Muted((if (it.row > 0) "Row ${it.row}: " else "") + it.message) }
                 }
             }
         }
     }
+    SectionLabel(if (p.weeks > 1) "Weeks" else "Days")
+    val openDays = remember(p) { mutableStateMapOf<Int, Boolean>() }
+    val openWeeks = remember(p) { mutableStateMapOf<Int, Boolean>().apply { p.days.firstOrNull()?.let { put(it.week, true) } } }
+    @Composable
+    fun dayCard(i: Int, d: io.github.harshaggarwal18.stackup.domain.plan.PlanDay) {
+        val open = openDays[i] == true
+        val sets = d.exercises.filter { matches[it.ref] != Match.Skip }.sumOf { e -> e.groups.sumOf { it.sets } }
+        val n = d.exercises.count { matches[it.ref] != Match.Skip }
+        StackCard(Modifier.fillMaxWidth(), color = if (open) c.surface2 else null) {
+            Column {
+                Expander("Day ${d.day}: ${d.name}", if (d.rest) "Rest day" else "${plural(n, "exercise")}, ${plural(sets, "set")}", open, { openDays[i] = !open })
+                if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    d.note?.let { Muted(it) }
+                    d.exercises.forEach { e ->
+                        val m = matches[e.ref]
+                        val name = when (m) { is Match.Existing -> m.exercise.name; Match.Skip -> "${e.ref} (left out)"; else -> "${e.ref} (new)" }
+                        Column {
+                            Text((e.superset?.let { "$it: " } ?: "") + name, style = StackUpTheme.type.bodyStrong, color = if (m == Match.Skip) c.ink3 else c.ink)
+                            e.groups.forEach { g -> Muted(groupText(g, settings)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (p.weeks > 1) {
+        p.days.withIndex().groupBy { it.value.week }.forEach { (week, days) ->
+            val open = openWeeks[week] == true
+            val w = days.count { !it.value.rest }
+            StackCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Expander("Week $week", plural(w, "workout") + (if (days.size > w) ", ${plural(days.size - w, "rest day")}" else ""), open, { openWeeks[week] = !open })
+                    if (open) Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        days.forEach { (i, d) -> dayCard(i, d) }
+                    }
+                }
+            }
+        }
+    } else p.days.forEachIndexed { i, d -> dayCard(i, d) }
 }
 
 @Composable

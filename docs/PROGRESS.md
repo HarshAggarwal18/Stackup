@@ -159,3 +159,10 @@ Done
 Verified
 - `./gradlew testDebugUnitTest` → 114 tests, 0 failures (new: import path, own path, skip keeps answers).
 - `./gradlew lintDebug` → 0 errors.
+
+## 2026-12-24 — 1.3.2 (plan import fixes)
+- Owner report: importing a new plan added routines but left the old plan's; no way to keep the old plan's place; Import button hidden; too much scrolling.
+- Root causes: `PlanRepository.import` only created routines; one plan slot, so the old place was lost; the import screen had no navigation-bar inset, so its last button sat under Android's buttons; the preview listed every set of every week.
+- `PlanRepository`: `impact()` (dry run), `import(replace, keepPlace)` in one transaction; Replace reuses same-name routines in place (old plan's first), deletes the old plan's others, keeps blank weight/rest/note from the reused routine; Keep both parks the old plan. Paused plans in `app_meta` key `paused_plans` (max 8): `paused`, `resume`, `forget`; `stop` and `begin` park the current plan.
+- `PlanImportScreen` ("Plans"): sticky bottom bar with reason text, folded weeks/days/notes/problems, Replace / Keep both dialog with Keep my place, paused plans list, compact start page. `preload` parameter for tests.
+- Tests: `PlanSwitchTest` (4), `PlanScreenTest` (2, screenshots p_*.png). The paste dialog's text field never goes idle under Robolectric, so the screen test loads the plan directly.

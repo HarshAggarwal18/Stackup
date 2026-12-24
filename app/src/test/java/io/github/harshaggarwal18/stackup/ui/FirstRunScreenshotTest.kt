@@ -111,7 +111,7 @@ class FirstRunScreenshotTest {
         scrollClick("10,000")
         compose.waitForIdle(); capture("f6_setup_import_kit")
         scrollClick("Continue to import")
-        waitText("Get the template")
+        waitText("Make the plan")
         runBlocking {
             val s = container.settings.settings.first()
             assertTrue(s.setupDone)

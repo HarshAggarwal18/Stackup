@@ -250,7 +250,7 @@ class PhaseDTest {
         val found = plans.match(parsed)
         assertThat(found.values.all { it != null }).isTrue()
         val made = plans.import(parsed, found.mapValues { Match.Existing(it.value!!) }, MassUnit.KG)
-        assertThat(made).isEqualTo(2)
+        assertThat(made.created).isEqualTo(2)
         val state = plans.state.first()!!
         assertThat(state.items.map { it.title }).containsExactly("Full Body A", "Rest", "Full Body B").inOrder()
         val dayA = routines.load(state.items[0].routineId!!)!!

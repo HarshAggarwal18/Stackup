@@ -1,6 +1,7 @@
 package io.github.harshaggarwal18.stackup.data.plan
 
 import android.content.Context
+import androidx.room.withTransaction
 import io.github.harshaggarwal18.stackup.core.MassUnit
 import io.github.harshaggarwal18.stackup.core.Units
 import io.github.harshaggarwal18.stackup.data.db.StackUpDatabase
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
@@ -38,6 +40,25 @@ import java.io.OutputStream
 @Serializable data class PlanState(val name: String, val items: List<PlanItem>, val next: Int = 0, val lastSession: String? = null, val round: Int = 1) {
     val current get() = items.getOrNull(next.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
 }
+
+/** What an import will do to the routines you already have, shown before anything is saved. */
+data class ImportImpact(
+    /** The plan being followed now, if any. */
+    val old: PlanState?,
+    /** Routines the new plan makes. */
+    val routines: Int,
+    /** With Replace: routines updated in place because they have the same name as a day of the new plan. */
+    val updates: Int,
+    /** With Replace: routines of the old plan that the new plan no longer has. */
+    val removes: List<String>,
+) {
+    /** True when there is something to replace, so the person chooses Replace or Keep both. */
+    val asks get() = old != null || updates > 0
+    val adds get() = routines - updates
+}
+
+/** What an import did. */
+data class ImportResult(val created: Int, val updated: Int, val removed: Int, val next: Int)
 
 /** How to handle one exercise name from the file. */
 sealed interface Match {
@@ -57,6 +78,19 @@ class PlanRepository(
 
     val state: Flow<PlanState?> = meta.observe(KEY).map { it?.let { s -> runCatching { json.decodeFromString(PlanState.serializer(), s) }.getOrNull() } }
 
+    /** Plans set aside with their place kept (newest first), so you can go back to one. */
+    val paused: Flow<List<PlanState>> = meta.observe(PAUSED).map { decodeList(it) }
+
+    private fun decodeList(s: String?) = s?.let { runCatching { json.decodeFromString(LIST, it) }.getOrNull() }.orEmpty()
+    private suspend fun pausedList() = decodeList(meta.get(PAUSED))
+    private suspend fun putPaused(list: List<PlanState>) = if (list.isEmpty()) meta.delete(PAUSED) else meta.put(AppMetaEntity(PAUSED, json.encodeToString(LIST, list.take(MAX_PAUSED))))
+
+    /** Sets [s] aside with its place, newest first; the same plan is kept once. */
+    private suspend fun park(s: PlanState?) {
+        s ?: return
+        putPaused(listOf(s) + pausedList().filterNot { it.name == s.name && it.items == s.items })
+    }
+
     private suspend fun save(s: PlanState?) = if (s == null) meta.delete(KEY) else meta.put(AppMetaEntity(KEY, json.encodeToString(PlanState.serializer(), s)))
     private suspend fun load(): PlanState? = meta.get(KEY)?.let { runCatching { json.decodeFromString(PlanState.serializer(), it) }.getOrNull() }
 
@@ -71,10 +105,31 @@ class PlanRepository(
 
     suspend fun skip() { load()?.let { save(step(it)) } }
     suspend fun choose(index: Int) { load()?.let { if (index in it.items.indices) save(it.copy(next = index)) } }
-    suspend fun stop() = save(null)
+    /** Stops following the plan. It is set aside with its place, so it can be continued later; its routines stay. */
+    suspend fun stop() = db.withTransaction { park(load()); save(null) }
 
-    /** Follows [items] in order from the first, replacing any plan being followed. */
-    suspend fun begin(name: String, items: List<PlanItem>) = save(PlanState(name, items))
+    /** Follows [items] in order from the first. A plan being followed is set aside with its place. */
+    suspend fun begin(name: String, items: List<PlanItem>) = db.withTransaction { park(load()); save(PlanState(name, items)) }
+
+    /**
+     * Continues the paused plan at [index] where it was left. The plan being followed now is set aside in its place.
+     * Days whose routine has since been deleted become rest days. Returns false if none of its routines is left.
+     */
+    suspend fun resume(index: Int): Boolean = db.withTransaction {
+        val list = pausedList()
+        val s = list.getOrNull(index) ?: return@withTransaction false
+        val live = db.routineDao().observeAll().first().map { it.id }.toSet()
+        val fixed = s.copy(items = s.items.map { if (it.routineId != null && it.routineId !in live) PlanItem(null, "${it.title} (deleted)") else it })
+        val rest = list.filterIndexed { i, _ -> i != index }
+        if (fixed.items.none { it.routineId != null }) { putPaused(rest); return@withTransaction false }
+        val now = load()
+        putPaused(listOfNotNull(now) + rest.filterNot { now != null && it.name == now.name && it.items == now.items })
+        save(fixed)
+        true
+    }
+
+    /** Removes a paused plan from the list. Its routines stay in Routines. */
+    suspend fun forget(index: Int) = db.withTransaction { putPaused(pausedList().filterIndexed { i, _ -> i != index }) }
 
     private fun step(s: PlanState): PlanState {
         val n = s.next + 1
@@ -115,41 +170,123 @@ class PlanRepository(
         db.exerciseDao().byIds(ids.take(30)).sortedBy { ids.indexOf(it.id) }.take(5)
     }
 
-    /** Creates one routine per training day and starts following the plan. Returns the number of routines made. */
-    suspend fun import(plan: ParsedPlan, matches: Map<String, Match>, unit: MassUnit): Int = withContext(Dispatchers.IO) {
-        require(plan.ok) { "The plan has errors." }
-        val created = HashMap<String, ExerciseEntity>()
-        suspend fun exerciseFor(e: PlanExercise): ExerciseEntity? = when (val m = matches[e.ref]) {
-            is Match.Existing -> m.exercise
-            Match.CreateCustom -> created[e.ref] ?: run {
-                val (tracking, load) = inferTracking(e)
-                val id = exercises.createCustom(CustomExerciseInput(e.ref.trim().take(80), "custom", "other", tracking, load, 1, emptyList(), emptyList()))
-                db.exerciseDao().getById(id)!!.also { created[e.ref] = it }
-            }
-            Match.Skip, null -> null
-        }
+    private fun key(x: String) = SearchQuery.fold(x).trim().replace(Regex("\\s+"), " ")
+
+    /** The routine name each day gets, or null for a day that makes no routine (a rest day, or every exercise left out). */
+    private fun titles(plan: ParsedPlan, matches: Map<String, Match>): List<String?> {
         val multiWeek = plan.weeks > 1
-        val items = ArrayList<PlanItem>()
-        val tints = RoutineTint.entries
-        plan.days.forEachIndexed { i, day ->
-            val title = (if (multiWeek) "${day.name} · Week ${day.week}" else day.name).take(60)
-            if (day.rest) { items += PlanItem(null, title); return@forEachIndexed }
-            val drafts = day.exercises.mapNotNull { pe ->
-                val ex = exerciseFor(pe) ?: return@mapNotNull null
-                val sets = pe.groups.flatMap { g -> List(g.sets) { RoutineSetDraft(setType = g.setType, target = target(g, ex, unit)) } }
-                val note = listOfNotNull(pe.notes, if (pe.groups.any { it.amrap }) "Last set: as many reps as you can" else null).joinToString("\n").ifEmpty { null }
-                RoutineExerciseDraft(
-                    exerciseId = ex.id, name = ex.name, tracking = ex.tracking, load = ex.loadConvention, imageKey = ex.imageKey,
-                    restS = pe.groups.firstNotNullOfOrNull { it.restS }, note = note, supersetKey = pe.superset?.toString(), sets = sets,
-                )
-            }
-            if (drafts.isEmpty()) { items += PlanItem(null, "$title (no exercises)"); return@forEachIndexed }
-            val note = listOfNotNull("From plan “${plan.name}”", day.note).joinToString("\n")
-            val id = routines.save(RoutineDraft(name = title, note = note, tint = tints[i % tints.size], exercises = drafts))
-            items += PlanItem(id, title)
+        return plan.days.map { day ->
+            if (day.rest || day.exercises.none { matches[it.ref] != null && matches[it.ref] != Match.Skip }) null
+            else (if (multiWeek) "${day.name} · Week ${day.week}" else day.name).take(60)
         }
-        save(PlanState(plan.name, items))
-        items.count { it.routineId != null }
+    }
+
+    private class Mapping(val old: PlanState?, val reuse: Map<Int, String>, val remove: List<Pair<String, String>>)
+
+    /**
+     * With [replace], each day reuses a routine with the same name: first from the plan being followed, then any other.
+     * Routines of the old plan that are not reused are removed. Routines that are not part of it and not reused stay.
+     */
+    private suspend fun mapping(plan: ParsedPlan, matches: Map<String, Match>, replace: Boolean): Mapping {
+        val old = load()
+        if (!replace) return Mapping(old, emptyMap(), emptyList())
+        val all = db.routineDao().observeAll().first()
+        val byId = all.associateBy { it.id }
+        val planIds = old?.items?.mapNotNull { it.routineId }?.distinct()?.filter { it in byId }.orEmpty()
+        val pool = (planIds + all.map { it.id }.filter { it !in planIds }).map { byId.getValue(it) }.toMutableList()
+        val reuse = HashMap<Int, String>()
+        titles(plan, matches).forEachIndexed { i, t ->
+            t ?: return@forEachIndexed
+            val k = key(t)
+            pool.firstOrNull { key(it.name) == k }?.let { hit -> reuse[i] = hit.id; pool.remove(hit) }
+        }
+        return Mapping(old, reuse, planIds.filter { it !in reuse.values }.map { it to byId.getValue(it).name })
+    }
+
+    /** What [import] with Replace would do, without changing anything. */
+    suspend fun impact(plan: ParsedPlan, matches: Map<String, Match>): ImportImpact = withContext(Dispatchers.IO) {
+        val m = mapping(plan, matches, replace = true)
+        ImportImpact(m.old, titles(plan, matches).count { it != null }, m.reuse.size, m.remove.map { it.second })
+    }
+
+    /**
+     * Makes one routine per training day and starts following the plan, in one transaction.
+     * [replace]: days update routines with the same name in place (their workout history stays linked), and the old plan's
+     * other routines are removed. A weight, rest time or note the file leaves blank keeps what that routine had.
+     * Otherwise the old plan and its routines stay, and the old plan is set aside with its place.
+     * [keepPlace]: with [replace], carry on from the old plan's day and round instead of day 1.
+     * Workouts, records and charts are never changed: they keep their own copy of what was done.
+     */
+    suspend fun import(plan: ParsedPlan, matches: Map<String, Match>, unit: MassUnit, replace: Boolean = false, keepPlace: Boolean = false): ImportResult = withContext(Dispatchers.IO) {
+        require(plan.ok) { "The plan has errors." }
+        db.withTransaction {
+            val m = mapping(plan, matches, replace)
+            val titles = titles(plan, matches)
+            val created = HashMap<String, ExerciseEntity>()
+            suspend fun exerciseFor(e: PlanExercise): ExerciseEntity? = when (val mt = matches[e.ref]) {
+                is Match.Existing -> mt.exercise
+                Match.CreateCustom -> created[e.ref] ?: run {
+                    val (tracking, load) = inferTracking(e)
+                    val id = exercises.createCustom(CustomExerciseInput(e.ref.trim().take(80), "custom", "other", tracking, load, 1, emptyList(), emptyList()))
+                    db.exerciseDao().getById(id)!!.also { created[e.ref] = it }
+                }
+                Match.Skip, null -> null
+            }
+            val items = ArrayList<PlanItem>()
+            val tints = RoutineTint.entries
+            var updated = 0
+            plan.days.forEachIndexed { i, day ->
+                val title = titles[i]
+                if (title == null) {
+                    items += PlanItem(null, if (day.rest) (if (plan.weeks > 1) "${day.name} · Week ${day.week}" else day.name).take(60) else "${day.name.take(45)} (no exercises)")
+                    return@forEachIndexed
+                }
+                val drafts = day.exercises.mapNotNull { pe ->
+                    val ex = exerciseFor(pe) ?: return@mapNotNull null
+                    val sets = pe.groups.flatMap { g -> List(g.sets) { RoutineSetDraft(setType = g.setType, target = target(g, ex, unit)) } }
+                    val note = listOfNotNull(pe.notes, if (pe.groups.any { it.amrap }) "Last set: as many reps as you can" else null).joinToString("\n").ifEmpty { null }
+                    RoutineExerciseDraft(
+                        exerciseId = ex.id, name = ex.name, tracking = ex.tracking, load = ex.loadConvention, imageKey = ex.imageKey,
+                        restS = pe.groups.firstNotNullOfOrNull { it.restS }, note = note, supersetKey = pe.superset?.toString(), sets = sets,
+                    )
+                }
+                val note = listOfNotNull("From plan “${plan.name}”", day.note).joinToString("\n")
+                val reuse = m.reuse[i]?.let { routines.load(it) }
+                val draft = RoutineDraft(name = title, note = note, tint = tints[i % tints.size], exercises = drafts)
+                val id = routines.save(if (reuse == null) draft else { updated++; keepBlanks(draft.copy(id = reuse.id, tint = reuse.tint), reuse) })
+                items += PlanItem(id, title)
+            }
+            m.remove.forEach { routines.delete(it.first) }
+            if (!replace) park(m.old)
+            val old = m.old
+            val next = if (replace && keepPlace && old != null && items.isNotEmpty()) {
+                val same = old.current?.routineId?.let { r -> items.indexOfFirst { it.routineId == r } } ?: -1
+                if (same >= 0) same else old.next.takeIf { it < items.size } ?: 0
+            } else 0
+            save(
+                if (replace && keepPlace && old != null) PlanState(plan.name, items, next = next, lastSession = old.lastSession, round = old.round)
+                else PlanState(plan.name, items),
+            )
+            val made = items.count { it.routineId != null }
+            ImportResult(created = made - updated, updated = updated, removed = m.remove.size, next = next)
+        }
+    }
+
+    /** Where the file leaves a weight, rest time or note blank, keeps what the same exercise had in [old]. */
+    private fun keepBlanks(new: RoutineDraft, old: RoutineDraft): RoutineDraft {
+        val pool = old.exercises.toMutableList()
+        return new.copy(exercises = new.exercises.map { e ->
+            val was = pool.firstOrNull { it.exerciseId == e.exerciseId }?.also { pool.remove(it) } ?: return@map e
+            e.copy(
+                restS = e.restS ?: was.restS,
+                note = e.note ?: was.note,
+                sets = e.sets.mapIndexed { i, st ->
+                    val t = st.target
+                    val prev = (was.sets.getOrNull(i) ?: was.sets.lastOrNull())?.target
+                    if (prev != null && t.loadMg == null && t.pct1rmX10 == null && prev.loadMg != null) st.copy(target = t.copy(loadMg = prev.loadMg, loadUnit = prev.loadUnit, loadX100 = prev.loadX100)) else st
+                },
+            )
+        })
     }
 
     private fun target(g: io.github.harshaggarwal18.stackup.domain.plan.PlanSetGroup, ex: ExerciseEntity, unit: MassUnit): SetTarget {
@@ -261,6 +398,9 @@ class PlanRepository(
 
     companion object {
         private const val KEY = "active_plan"
+        private const val PAUSED = "paused_plans"
+        private const val MAX_PAUSED = 8
+        private val LIST = ListSerializer(PlanState.serializer())
         val HOW_TO = listOf(
             listOf("plan", "first row", "Plan name, up to 60 characters."),
             listOf("week", "no", "Week number 1-52. Leave blank if the same week repeats."),
